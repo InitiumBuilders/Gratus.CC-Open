@@ -22,6 +22,7 @@
 // Writes are last-writer-wins, and Blob is not read-after-write consistent (measured: ~5 seconds).
 import { put, list } from '@vercel/blob';
 import { createHash, randomBytes } from 'node:crypto';
+import { dayName } from './_net.js';
 import { pageOf, giftOf } from './_giveth.js';
 
 const TOKEN = process.env.BLOB_READ_WRITE_TOKEN;
@@ -40,13 +41,13 @@ const CAP_PAGE = 500;     // seeds kept in the live document before the older on
 const DEDUPE = 300000;
 const PROVE_MS = 3600000; // an hour to paste one line into a project description
 
-// The counters below are keyed by a salted hash of the caller's address and never by the
-// address. GRATUS_SALT is a real secret held in the environment; the fallback is derived
+// The counters below are keyed by a salted hash of the caller's network and the day
+// (api/_net.js), never by the address, so a name lasts one day. GRATUS_SALT is a real secret held in the environment; the fallback is derived
 // from the store token, which is also secret, so the hash is never reversible by anyone
 // reading this file. A public constant in a public repository would have made these
 // counters a list of the addresses that wrote them.
 const SALT = process.env.GRATUS_SALT || sha('gratus/trace/' + String(TOKEN)).slice(0, 32);
-const whoOf = (req) => sha(String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || '').split(',')[0].trim() + '·' + SALT).slice(0, 16);
+const whoOf = (req) => dayName(SALT, 'trace', new Date(Date.now()).toISOString().slice(0, 10), req);
 
 // the whole seed, for the person who wrote it and the project it was written to
 const full = (s) => ({

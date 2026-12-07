@@ -314,7 +314,12 @@ for (const garden of [false, true]) {
 // seven. Re-measured this way on v54: every room of the app came out where v53 measured it. The
 // front page came out at 0.44 MB, because the old count never reached the picture behind its scene
 // (135 KB), which arrives after the doorway. Its ceiling is 0.47, 5% above, rounded up.
-const BUDGET = { '/': 0.47, '/app': 0.43, '/app/grow': 0.42, '/app/book': 0.38, '/app/goals': 0.41, '/app/give': 0.47, '/app/giveth': 0.47, '/app/vibes': 0.41, '/app/guides': 0.50 };
+// 2026-12-06, v64: v63 made the three doors 24px shorter on a phone. That brings the garden screenshot
+// (71 KB, loading="lazy") close enough that Chrome loads it before anyone scrolls, so a phone fetches it
+// on arrival and it counts. Weighed file by file against v62, twice each, that picture and 3 KB of
+// stylesheet are the whole difference: 0.437 MB then, 0.508 now. Its ceiling is 0.54, 5% above,
+// rounded up.
+const BUDGET = { '/': 0.54, '/app': 0.43, '/app/grow': 0.42, '/app/book': 0.38, '/app/goals': 0.41, '/app/give': 0.47, '/app/giveth': 0.47, '/app/vibes': 0.41, '/app/guides': 0.50 };
 const TEXT = /^(text\/|application\/(javascript|json|manifest\+json|xml)|image\/svg\+xml)/;
 const FILM = /\.(mp4|webm|mov|m4a|mp3|ogg|wav)([?#]|$)/i;
 const FLOOR = { '/': 7000 };

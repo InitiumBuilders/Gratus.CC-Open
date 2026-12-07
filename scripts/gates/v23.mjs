@@ -45,6 +45,7 @@ const GATES = [
   ['G54 a signal binds no one', 'node --import ' + L + ' scripts/gates/signal.mjs', false],
   ['G55 no hidden text in the source', 'node scripts/gates/source-text.mjs', false],
   ['G56 a PAXT room and a signal, on the screen', 'node --import ' + L + ' scripts/gates/room-ui.mjs', true],
+  ['G57 counted for a day', 'node --import ' + L + ' scripts/gates/visits.mjs', false],
   ['G7 open-source', 'node scripts/gates/open-source.mjs . --decoy', false],
   ['G9 contrast', 'node scripts/gates/contrast.mjs', false],
   ['slop', 'node scripts/gates/slop.mjs --decoy && node scripts/gates/slop.mjs', false],
@@ -80,8 +81,9 @@ for (const [name, cmd, needsBrowser] of GATES) {
   if (code) red++; else green++;
   console.log('  ' + (code ? 'RED   ' : 'green ') + name.padEnd(20) + last.slice(0, 92));
   // A red gate says which of its checks failed, so a red that does not come back when the
-  // gate is run alone can still be read.
-  if (code) out.split('\n').filter((l) => /^\s*(FAIL|BLOCK|MISSING|ABSENT)\b/.test(l) || /Error:/.test(l)).slice(0, 8).forEach((l) => console.log('          ' + l.trim().slice(0, 150)));
+  // gate is run alone can still be read. A browser error names the call that failed
+  // (page.goto: Timeout ...) and has no "Error:" in it, so those lines are kept too.
+  if (code) out.split('\n').filter((l) => /^\s*(FAIL|BLOCK|MISSING|ABSENT)\b/.test(l) || /Error:/.test(l) || /^\s*[a-zA-Z]+\.[a-zA-Z]+: /.test(l)).slice(0, 8).forEach((l) => console.log('          ' + l.trim().slice(0, 150)));
 }
 console.log('\ngates: ' + green + ' green · ' + red + ' red' + (skipped ? ' · ' + skipped + ' skipped' : ''));
 process.exit(red ? 1 : 0);

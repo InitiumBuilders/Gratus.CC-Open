@@ -16,7 +16,7 @@
 // galaxy.js loads this with import() when a room opens: mountSignals(host, { code }) fills the slot, and
 // ask(code) opens the sheet. setSheet(fn) passes the app's own sheet so the phone's back step closes it.
 import { esc, $, $$, sheet as rawSheet, toast } from './ui.js?v=14';
-import { plainDate } from './clerk.js?v=1';
+import { plainDate } from './clerk.js?v=2';
 import { asDrawn, HIDDEN } from '../../engine/text.js';
 
 const API = '/api/signal';

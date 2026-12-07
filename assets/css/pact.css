@@ -3,7 +3,7 @@
    rest of the app does it. */
 
 .pact .pact-title { margin: 0; font-family: var(--display); font-size: 34px; line-height: 40px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
-.pact .pact-say { margin: 0; font-size: 19px; line-height: 28px; font-weight: 600; color: var(--violet-text); text-wrap: pretty; }
+.pact .pact-say { margin: 0; font-size: 19px; line-height: 28px; font-weight: 600; color: var(--violet-text); text-wrap: balance; }
 .pact .pact-intent { margin: 0; }
 
 /* the text as signed: monospace, kept whole, and scrolled inside its own well so a long one never pushes the
@@ -15,8 +15,16 @@
   box-shadow: inset 0 0 14px rgba(185, 255, 228, .1), inset 0 2px 10px rgba(0, 0, 0, .45);
   font-size: 15px; line-height: 24px; color: var(--ink-3);
   white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2;
+  text-align: left;
 }
 .pact .pact-doc:focus-visible { outline: none; box-shadow: inset 0 0 16px rgba(185, 255, 228, .3), inset 0 2px 10px rgba(0, 0, 0, .45); }
+/* v64: the header lines (format, title, close, how many) stay small; the promise under them reads in the serif,
+   the way the journal does. Only the type changes: every character is still the one that was signed. */
+/* the spans stay inline so a copied text is the signed text; the well's own size is the header's, since an inline
+   span can raise a line's height but never lower it */
+.pact .pact-doc:has(> .pact-doc-head) { font-size: 13px; line-height: 20px; }
+.pact .pact-doc .pact-doc-head { color: var(--ink-3); }
+.pact .pact-doc .pact-doc-body { font-family: var(--display); font-size: 20px; line-height: 30px; color: var(--ink); }
 .pact .pact-hash { font-size: 15px; letter-spacing: .02em; overflow-wrap: anywhere; color: var(--violet-text); }
 
 /* the clerk's reading, one sentence to a row, each with its number in a soft round mark */
@@ -42,6 +50,9 @@
    them. A soft amber light inside the card marks it out without a border. */
 .pact .pact-marks { box-shadow: inset 0 0 22px rgba(255, 196, 120, .12); }
 .pact .pact-marklist .pact-n { color: var(--ink); background: rgba(255, 196, 120, .12); box-shadow: inset 0 0 10px rgba(255, 210, 150, .22); }
+/* numbered lines read from the left, beside their numbers, as a document's lines do */
+.pact .pact-marklist, .pact .pact-read { text-align: left; }
+.pact .pact-read .body, .pact .pact-marklist .body { text-wrap: pretty; }
 .pact .pact-quote { display: block; overflow-wrap: anywhere; }
 .pact .pact-why { display: block; margin-top: 4px; }
 
@@ -56,8 +67,12 @@
 .pact .pact-wait { text-align: left; }
 
 /* the draft sheet: a number or a date beside the words that say what it means */
-.pact-pair { display: grid; grid-template-columns: minmax(0, 10rem) 1fr; gap: 12px; align-items: center; }
+.pact-pair { display: grid; grid-template-columns: minmax(0, 11rem) 1fr; gap: 12px; align-items: center; }
 .pact-pair .cap { margin: 0; }
+/* each field finishes a sentence ("3 keys must join...", "the date is the day it closes"), so its words sit right after
+   it; a count of keys is a few digits, and its field is that wide */
+.pact-pair { grid-template-columns: auto minmax(0, 1fr); }
+.pact-pair input[type=number] { width: 6.5rem; }
 .pact-draft { min-height: 200px; }
 
 /* A Vibe room's PAXTs and signals (pact.js mountStrip, signal.js). These sit in the room view, outside .pact, and
@@ -80,3 +95,12 @@
 .signal-counts li b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .signal-counts li.mine span { color: var(--violet-text); }
 .signal .cap, .signal-note { margin: 0; }
+
+/* ═══ v64 · LESS ═══ the PAXT room keeps two glass surfaces: its head (what it is and what it needs) and the decision
+   (who joined, and Join). The text as signed and the clerk's reading sit on the night as sections, read from the left
+   like a page. The scrim reaches the screen's edges, so no darker column stands inside the scene. */
+.pact-room .page.pact { margin-inline: -20px; padding-inline: 40px; }
+.pact .glass.card[data-part] { background: none; border: 0; box-shadow: none; padding: 0; }
+.pact [data-part], .pact .pact-joined { text-align: start; }
+/* the notes keep every word, at a size that lets the text and the button lead */
+#pd-go ~ .cap, .pact [data-part] > .cap, .pact .pact-joined > .cap:not(.pact-you) { font-size: 15px; line-height: 22px; }

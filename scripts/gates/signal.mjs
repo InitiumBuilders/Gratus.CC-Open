@@ -11,7 +11,9 @@
 // cannot read off how many answered before them; that the text rule refuses what it should and keeps an emoji whole, by the
 // same helper as the name rule; that a room links only PAXTs that exist, twelve at most even when sent together,
 // that it finds them where api/paxt.js keeps them in each environment, and its keeper can take one down; that a
-// preview writes only under gratus/preview/; that the room's block in the browser takes the server's answers as
+// preview writes only under gratus/preview/; that a connection makes five rooms a day, counted by network and held
+// when they are asked for together, each room leaving a marker deleted after its day; that the room's block in the
+// browser takes the server's answers as
 // they come, showing counts only for a closed signal; and that no answer, the error answer included, carries a
 // caller, a token, a store path or the salt. Every refusal has a control: the same call with the one wrong thing
 // put right, which must be kept.
@@ -824,6 +826,40 @@ const BROKE = [];
   const aNew = [...MEM.keys()].filter((k) => k.startsWith(attachRoot + dayOf(realNow() + DAY) + '/')).length;
   say(a0.code === 200 && a1.code === 200 && aOld === 0 && aNew >= 1,
     'the tries at adding a PAXT to a room go the same way: the first try of a later day deletes every earlier day\'s  (' + aOld + ' left, ' + aNew + ' of the new day)');
+  // a room made takes one marker for its day, under a name made from the day and the network. The first room made
+  // on a later day deletes every earlier day's markers, and the one file a day that held the count until v65
+  const mkRoot = 'gratus/preview/vibes/_made/';
+  const mkOld = mkRoot + dayOf(realNow() - 3 * DAY) + '.json';
+  MEM.set(mkOld, JSON.stringify({ who: { '0123456789abcdef': 1 } }));
+  // a folder and a file under the same root that are not named like a day, and sort before every day
+  const mkKeep = [mkRoot + '0f0f0f0f/kept.json', mkRoot + '0f0f0f0f.json'];
+  for (const k of mkKeep) MEM.set(k, '{}');
+  const mkNew = async (fn) => { const was = new Set(MEM.keys()); const r = await fn(); return [r, [...MEM.keys()].filter((k) => !was.has(k) && k.startsWith(mkRoot))]; };
+  const mkIp = fresh();
+  const [mk0, mkK0] = await mkNew(() => call(vibes, post({ act: 'make', name: 'Markers' }, mkIp)));
+  const [mk1, mkK1] = await mkNew(() => at(DAY, call)(vibes, post({ act: 'make', name: 'Markers' }, mkIp)));
+  const mkName = (k) => k.slice(mkRoot.length + 11).split('/')[0];
+  const mkLeft = [...MEM.keys()].filter((k) => k.startsWith(mkRoot) && /^\d{4}-\d{2}-\d{2}/.test(k.slice(mkRoot.length)) && k.slice(mkRoot.length, mkRoot.length + 10) < dayOf(realNow() + DAY));
+  say(mk0.code === 200 && mk1.code === 200 && mkK0.length === 1 && mkK1.length === 1 && mkK0[0].startsWith(mkRoot + dayOf(realNow()) + '/')
+    && mkK1[0].startsWith(mkRoot + dayOf(realNow() + DAY) + '/') && mkName(mkK0[0]) !== mkName(mkK1[0]) && MEM.get(mkK1[0]) === '{}',
+    'a room made leaves one empty marker for its day, and the same network\'s marker has a new name the next day');
+  say(mkLeft.length === 0 && !MEM.has(mkOld) && MEM.has(mkK1[0]),
+    'the first room made on a later day deletes every earlier day\'s room markers and the old one-file count, and keeps its own  (' + mkLeft.length + ' left)');
+  say(mkKeep.every((k) => MEM.has(k)),
+    'the sweep touches only folders and files named like a day: a folder and a file under the same root, named otherwise and sorting before every day, stay  (' + mkKeep.filter((k) => MEM.has(k)).length + ' of 2)');
+  for (const k of mkKeep) MEM.delete(k);
+  // a phone or a home on IPv6 holds a whole /64 and can take a new address in it for every call, so the /64 is the
+  // connection. The control: another /64 is let in
+  const mkSix = [];
+  for (let i = 1; i <= 6; i++) mkSix.push((await call(vibes, post({ act: 'make', name: 'Six ' + i }, '2001:db8:7:7::' + i.toString(16)))).code);
+  const mkOther = await call(vibes, post({ act: 'make', name: 'Seven' }, '2001:db8:7:8::1'));
+  say(mkSix.join(' ') === '200 200 200 200 200 429' && mkOther.code === 200,
+    'rooms are counted by network: five from five addresses in one IPv6 /64, the sixth refused, another /64 let in  (' + mkSix.join(' ') + ', ' + mkOther.code + ')');
+  // rooms asked for in the same moment each need a marker written once, so together they still stop at five
+  const mkBurst = await Promise.all(Array.from({ length: 12 }, (_, i) => call(vibes, post({ act: 'make', name: 'Burst ' + i }, '10.250.0.1'))));
+  const mkMade = mkBurst.filter((r) => r.code === 200).length;
+  say(mkMade === 5 && mkBurst.every((r) => r.code === 200 || r.code === 429),
+    'twelve rooms asked for in the same moment from one connection: five are made  (' + mkMade + ')');
   // a busy day, through a store that answers a thousand at a time: the first call is not held up, and the rest go
   __page(1000);
   const busy = dayOf(realNow() + 30 * DAY), next = dayOf(realNow() + 31 * DAY);
@@ -844,6 +880,9 @@ const BROKE = [];
     && /Markers from earlier days are deleted/.test(privacy) && /tokens for that room together/.test(privacy)
     && /Each try at adding a PAXT to a room leaves a marker for that day's limit[^<]*markers from earlier days are deleted/.test(privacy),
     'the privacy page says what the day\'s markers could tie together, that a read sends a device\'s tokens together, when markers go, and that adding a PAXT to a room leaves one too');
+  say(/new rooms, posts in a room, goals, seeds[^.]*name a network by a salted hash made with the day/.test(privacy)
+    && /Each new room leaves a marker for that day's limit/.test(privacy) && /Markers and files from earlier days are deleted by the first calls on a later day/.test(privacy),
+    'the privacy page says every daily limit names a network by the day, that a new room leaves a marker, and when markers go');
   say(!/Counts only, never who chose what/.test(guide) && /final counts can show how someone chose/.test(guide) && /Markers from earlier days are deleted/.test(guide),
     'the guide no longer promises more than the room, and says when the markers go');
   say(!/cannot tie one answer from this device to another/.test(client), 'the block\'s own notes no longer say the server cannot tie one device\'s answers together');

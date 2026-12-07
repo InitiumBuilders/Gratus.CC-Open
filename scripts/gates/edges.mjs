@@ -31,6 +31,10 @@ const FOCUS = 'outline: 2px solid var(--violet-text); outline-offset: 3px; }';
 const RING = '.field:focus-visible { outline: none; }\n';
 const PRESS = ':is(.opt, .together, .jr-row, .doorcard, .entry, button.hcard, .hm-kept):active { scale: .985; }';
 const WASH = /\.hero::before \{ -webkit-mask-image: linear-gradient\(180deg, #000 calc\(100% - 72px\), transparent\); mask-image: linear-gradient\(180deg, #000 calc\(100% - 72px\), transparent\); \}\n/;
+// v63 gave the shorter heroes (Grow, Give and the rooms) a wash of their own that lets go over the last 28px. Taking
+// away only the 72px rule left that one in place, so on Grow the control could never bring the old line back. It
+// takes both away now.
+const WASH_NEAR = /\.hero\.grow-hero::before, \.hero\.room-hero::before, \.hero\.give-hero::before \{ -webkit-mask-image: linear-gradient\(180deg, #000 calc\(100% - 28px\), transparent\); mask-image: linear-gradient\(180deg, #000 calc\(100% - 28px\), transparent\); \}\n/;
 const once = (s, part) => s.split(part).length === 2;
 const controls = {
   lines: once(GAL, LAW) ? GAL.replace(LAW, () => '') : null,
@@ -38,7 +42,7 @@ const controls = {
   square: once(TOK, FOCUS) ? TOK.replace(FOCUS, () => 'outline: 2px solid var(--violet-text); outline-offset: 3px; border-radius: var(--r-6); }') : null,
   still: once(GAL, PRESS) ? GAL.replace(PRESS, () => '') : null,
   ring: once(GAL, RING) ? GAL.replace(RING, () => '') : null,
-  seam: WASH.test(GAL) ? GAL.replace(WASH, () => '') : null,
+  seam: WASH.test(GAL) && WASH_NEAR.test(GAL) ? GAL.replace(WASH, () => '').replace(WASH_NEAR, () => '') : null,
   appears: once(APP, CALL) ? APP.replace(CALL, () => '') : null,
 };
 for (const [k, v] of Object.entries(controls)) say(!!v, 'the ' + k + ' control has its line to change');

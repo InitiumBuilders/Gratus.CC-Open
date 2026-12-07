@@ -35,17 +35,17 @@ html.landed .art { opacity: 1; animation: none; }
 .hero h1 { text-shadow: 0 2px 30px rgba(0, 0, 0, .7); }
 .hero .statement { line-height: 1.12; max-width: 14em; }
 .hero.home { min-height: calc(100svh - 8px); }
-.hero.room-hero { min-height: 62svh; }
-.pillform { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 420px; padding: 6px 6px 6px 20px; border-radius: var(--pill); border: 1px solid; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.hero.room-hero { min-height: 40svh; }
+.pillform { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 420px; padding: 5px 5px 5px 22px; border-radius: var(--pill); border: 1px solid; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .pillform input { flex: 1; min-width: 0; background: none; border: 0; outline: none; }
-.pillform .go { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; border: 1px solid; font-size: 22px; flex: none; }
+.pillform .go { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; border: 1px solid; font-size: 22px; flex: none; }
 .brandrow { display: grid; justify-items: center; gap: 4px; }
 .brandrow .mark { width: 64px; height: 64px; filter: drop-shadow(0 0 18px rgba(180, 255, 120, .55)) drop-shadow(0 0 40px rgba(242, 201, 125, .25)); animation: breathe 7s ease-in-out infinite; }
 .brandrow .brandname { font-family: var(--display); color: var(--ink); text-shadow: 0 2px 20px rgba(0, 0, 0, .8); }
 
 /* ── content ── */
 .page { display: grid; gap: 16px; padding: 0 20px; }
-.card { padding: 18px; display: grid; gap: 12px; }
+.card { padding: 16px; display: grid; gap: 10px; }
 .eyebrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 8px; }
 .eyebrow .more { color: var(--violet-text); }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); padding: 14px 8px; text-align: center; }
@@ -79,8 +79,11 @@ html.landed .art { opacity: 1; animation: none; }
 .garden .empty-note .orb { position: static; transform: none; }
 .pick { scrollbar-width: none; }
 .pick::-webkit-scrollbar { display: none; }
-.tools { display: flex; gap: 8px; }
+/* Photo, Voice and + Tags: equal chips in one row, two when a phone cannot record */
+.tools { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.tools .chip { min-height: 44px; justify-content: center; padding: 0 10px; font-weight: 500; font-size: 16px; }
 .tools .chip svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+@media (max-width: 349px) { .tools { gap: 6px; } .tools .chip { padding: 0 6px; gap: 4px; } }
 .photoprev { display: grid; justify-items: start; gap: 6px; }
 .photoprev img { max-height: 140px; border-radius: var(--r-14); }
 
@@ -117,7 +120,7 @@ html.landed .art { opacity: 1; animation: none; }
 .projects { display: grid; gap: 12px; }
 .project { display: grid; grid-template-columns: 96px 1fr; gap: 14px; padding: 12px; align-items: center; text-align: left; width: 100%; color: var(--ink); text-decoration: none; }
 .project .grow { display: grid; gap: 4px; }
-.project .tag { letter-spacing: .14em; text-transform: uppercase; color: var(--violet-text); }
+.project .tag { letter-spacing: 0; color: var(--violet-text); }
 .wish { padding: 14px 16px; display: grid; gap: 6px; }
 .wish p { font-family: var(--display); }
 .cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; text-align: center; }
@@ -159,6 +162,7 @@ body.room .sheet { z-index: 42; }
 .sheet .grabber { border-radius: 2px; background: var(--hair-2); }
 .sheet.out { animation: sheet-out var(--t-fast) var(--ease) forwards; }
 .sheet .hero-sm { display: grid; place-items: center; gap: 8px; text-align: center; }
+.sheet .hero-sm .kicker { text-wrap: balance; }
 .sheet .actions { display: grid; gap: 10px; }
 @keyframes sheet-in { from { transform: translateY(24px); opacity: 0 } to { transform: none; opacity: 1 } }
 @keyframes sheet-out { to { transform: translateY(24px); opacity: 0 } }
@@ -338,7 +342,7 @@ html.landed .room-page .rart { opacity: 1; animation: none; }
 #splash .skiphint { font-size: 14px; }
 .kicker, .cap, .statement, .eyebrow .more, .stats, .links, .seg, .label { text-shadow: 0 1px 12px rgba(0, 0, 0, .75); }
 /* labels stay small caps at 14; a kicker that is a sentence reads like a sentence */
-.kicker { font-size: 14px; line-height: 20px; }
+.kicker { font-size: 14px; line-height: 20px; text-wrap: balance; }
 p.kicker, .kicker.skiphint { font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: 0; text-transform: none; }
 .galaxy .node { font-size: 13px; }
 /* a kicker that ends a sentence is a sentence; fields read on any scene */
@@ -413,12 +417,14 @@ p.kicker, .kicker.skiphint { font-size: 17px; line-height: 24px; font-weight: 60
 #voice.on { background: rgba(255, 120, 120, .28); color: #fff; }
 .actions { display: grid; gap: 10px; }
 .two { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+.two .btn { min-height: 56px; }
+.two:has(> .field + .field) { grid-template-columns: 1fr 1fr; }
 /* ── v13.1 · the word comes back under the logo, close, the whole group sitting in the bar ── */
 .tabs .star { padding: 0; }
 .tabs .star span.lbl { line-height: 18px; }
 
 /* ── v14 · his new look: the home text for text, the bar as drawn, pale gold pills, gold-mint glass ── */
-.home14 { position: relative; z-index: 2; display: grid; gap: 14px; padding: 0 14px calc(150px + var(--sab)); }
+.home14 { position: relative; z-index: 2; display: grid; gap: 12px; padding: 0 14px calc(150px + var(--sab)); }
 .hh { display: grid; align-items: center; gap: 8px; }
 .hbtn { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: rgba(5, 9, 18, .62); border: 1px solid; color: #F2C97D; }
 .hbtn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
@@ -430,24 +436,24 @@ p.kicker, .kicker.skiphint { font-size: 17px; line-height: 24px; font-weight: 60
 .hcard { position: relative; border-radius: 26px; background: linear-gradient(180deg, rgba(9, 18, 24, .84), rgba(5, 9, 18, .9)); box-shadow: 0 0 26px rgba(242, 201, 125, .12), 0 14px 34px rgba(0, 0, 0, .55); overflow: hidden; color: var(--ink); text-align: left; }
 .hcard::before { content: ""; position: absolute; inset: 0; border-radius: inherit; -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; z-index: 2; }
 .hero14 { display: grid; }
-.hero14-top { position: relative; z-index: 1; text-align: center; padding: 22px 20px 6px; display: grid; gap: 4px; }
+.hero14-top { position: relative; z-index: 1; text-align: center; padding: 16px 20px 0; display: grid; gap: 4px; }
 .hero14-top h2 { font-family: var(--display); font-size: 40px; line-height: 44px; font-weight: 500; color: #FFF7D6; text-shadow: 0 2px 16px rgba(0, 0, 0, .8); }
 .hero14-top p { font-size: 18px; line-height: 24px; font-weight: 500; color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
-.hero14-art { width: 100%; height: 168px; object-fit: cover; object-position: center 40%; display: block; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%); margin-top: -10px; }
-.hero14 .gpill { justify-self: center; margin: 4px 0 20px; width: min(100% - 40px, 320px); }
+.hero14-art { width: 100%; height: 140px; object-fit: cover; object-position: center 40%; display: block; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%); margin-top: -14px; }
+.hero14 .gpill { justify-self: center; margin: 2px 0 16px; width: min(100% - 40px, 320px); }
 .gpill { position: relative; z-index: 1; justify-content: center; gap: 12px; padding: 0 26px; border-radius: 999px; background: linear-gradient(180deg, #F7F4BC 0%, #DCE697 100%); color: #1E2A10; font-family: var(--body); font-weight: 700; font-size: 20px; line-height: 24px; border: 1px solid; text-decoration: none; }
 .gpill svg { width: 24px; height: 24px; fill: none; stroke: #1E2A10; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .gpill .arr { font-size: 22px; line-height: 1; }
 .gpill.sm { padding: 0 18px; font-size: 17px; gap: 10px; }
 .gpill.sm svg { width: 20px; height: 20px; }
-.door { display: grid; align-items: center; width: 100%; min-height: 108px; padding: 0 8px 0 0; }
-.door .door-art { height: 100%; min-height: 108px; object-fit: cover; display: block; -webkit-mask-image: linear-gradient(90deg, #000 70%, transparent 100%); mask-image: linear-gradient(90deg, #000 70%, transparent 100%); }
-.door .door-words { display: grid; gap: 4px; padding: 14px 0; min-width: 0; }
+.door { display: grid; align-items: center; width: 100%; min-height: 96px; padding: 0 8px 0 0; }
+.door .door-art { height: 100%; min-height: 96px; object-fit: cover; display: block; -webkit-mask-image: linear-gradient(90deg, #000 70%, transparent 100%); mask-image: linear-gradient(90deg, #000 70%, transparent 100%); }
+.door .door-words { display: grid; gap: 4px; padding: 12px 0; min-width: 0; }
 .door .door-words b { font-family: var(--display); font-weight: 500; color: #FFF7D6; text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
 .door .door-words > span { font-weight: 500; color: #fff; }
 .door .door-go { font-size: 30px; line-height: 1; color: #FFF7D6; text-align: center; font-weight: 500; }
-.door.gifts { min-height: 150px; }
-.door.gifts .door-art { min-height: 150px; }
+.door.gifts { min-height: 132px; }
+.door.gifts .door-art { min-height: 132px; }
 .door.gifts .gpill.sm { justify-self: start; margin-top: 8px; }
 .together { position: relative; z-index: 1; text-align: center; display: grid; gap: 4px; }
 .together h2, .together b { font-family: var(--display); font-size: 30px; line-height: 34px; font-weight: 500; color: #FFE9B0; text-shadow: 0 0 16px rgba(242, 201, 125, .4), 0 2px 10px rgba(0, 0, 0, .9); display: flex; align-items: center; justify-content: center; gap: 12px; }
@@ -489,10 +495,11 @@ p.kicker, .kicker.skiphint { font-size: 17px; line-height: 24px; font-weight: 60
 /* ── v14.1 · the header on a phone: brand row, then his two lines; doors on one breath; every block on a plate ── */
 .hh { grid-template-columns: 46px 1fr 46px; grid-template-rows: auto auto; row-gap: 6px; padding: calc(12px + var(--sat)) 12px 12px; background: linear-gradient(180deg, rgba(5, 9, 18, .82), rgba(5, 9, 18, .62)); border-radius: 26px; border: 1px solid; margin-top: 6px; }
 .hh .htag { grid-column: 1 / -1; text-align: center; margin: 0; }
-.door { grid-template-columns: 104px 1fr 30px; gap: 12px; }
-.door .door-art { width: 104px; }
+.door { grid-template-columns: 96px 1fr 24px; gap: 12px; }
+.door .door-art { width: 96px; }
 .door .door-words b { font-size: 25px; line-height: 28px; }
-.door .door-words > span { font-size: 16px; line-height: 21px; }
+/* balanced, so his "Write and journal every day." breaks into two even lines */
+.door .door-words > span { font-size: 16px; line-height: 21px; text-wrap: balance; }
 .door.gifts .gpill.sm { white-space: nowrap; font-size: 16px; padding: 0 14px; gap: 8px; min-height: 44px; }
 .door.gifts .gpill.sm .arr { font-size: 18px; }
 .together { background: linear-gradient(180deg, rgba(5, 9, 18, .78), rgba(5, 9, 18, .66)); border: 1px solid; border-radius: 26px; padding: 14px 16px; }
@@ -530,7 +537,6 @@ a.gpill { color: #1E2A10; }
 /* the palette wraps instead of running off the edge, with a second row and a gentle end */
 .pick { display: flex; flex-wrap: wrap; gap: 8px; overflow: visible; overflow-y: hidden; transition: max-height var(--t) var(--ease); }
 .pick.open { max-height: 460px; overflow-y: auto; }
-.pick-more { justify-self: start; }
 .chips.row:last-child, .chips.row.end { -webkit-mask-image: none; mask-image: none; }
 
 /* ── v17 · the project, in depth ── */
@@ -592,6 +598,8 @@ a.gpill { color: #1E2A10; }
 .room-page.passage::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(180deg, rgba(5, 9, 18, .72) 0%, rgba(5, 9, 18, .3) 14%, rgba(5, 9, 18, .1) 24%, rgba(5, 9, 18, .82) 44%, rgba(5, 9, 18, .94) 100%); }
 .room-page.passage .rbody { background: linear-gradient(180deg, rgba(5, 9, 18, 0), rgba(5, 9, 18, .55) 10%, rgba(5, 9, 18, .72) 24%); border-radius: 32px 32px 0 0; padding-top: 22px; margin-top: 22svh; }
 .room-page.passage .rbody > * { position: relative; z-index: 1; }
+/* a PAXT room is read, not arrived at: its scene keeps a band at the top and the text starts higher */
+.room-page.pact-room .rbody { margin-top: 10svh; }
 .room-page.passage .cap, .room-page.passage .statement { text-shadow: 0 1px 10px rgba(0, 0, 0, .9); }
 /* ── v19 · the project card: a media banner, never a crop that loses the picture ── */
 .gvp { display: grid; grid-template-columns: 1fr 22px; grid-template-areas: "art art" "words go"; align-items: start; gap: 12px; padding: 0 0 14px; overflow: hidden; }
@@ -807,7 +815,8 @@ body.deep #scene .layer.in { opacity: .5; transform: scale(1.055); }
    target drawn under it to make up the difference. The reach underneath stays, because it
    still does the work for the chips, but nothing relies on it to be touchable. */
 .top .you, .top .back, .top .sound { width: 44px; height: 44px; }
-.pillform input, .pillform { min-height: 44px; }
+.pillform { min-height: 58px; }
+.pillform input { min-height: 46px; }
 .nav a, .foot a, .gpill { min-height: 44px; display: inline-flex; align-items: center; }
 .foot a, .nav .brand { padding-top: 12px; padding-bottom: 12px; }
 
@@ -852,18 +861,40 @@ body.deep #scene .layer.in { opacity: .5; transform: scale(1.055); }
 [data-e] .grow > span { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 18px; line-height: 28px; color: var(--paper-ink); }
 .pillform input, .pillform textarea, textarea.field {
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 19px; line-height: 28px; color: var(--paper-ink);
+  font-size: 21px; line-height: 30px; color: var(--paper-ink);
 }
+/* The rule sits under each line: one pixel at the foot of every 30px line, starting below the
+   1px top edge and the 15px padding. It scrolls with the words. */
 textarea.field {
   background: var(--paper);
   background-image:
     linear-gradient(180deg, rgba(38, 29, 17, .86), rgba(26, 20, 12, .92)),
-    repeating-linear-gradient(180deg, transparent 0 27px, var(--paper-rule) 27px 28px);
+    repeating-linear-gradient(180deg, transparent 0 29px, var(--paper-rule) 29px 30px);
+  background-position: 0 0, 0 16px;
+  background-repeat: repeat, no-repeat;
+  background-attachment: local, local;
   border-left: 2px solid;
-  border-radius: 6px 18px 18px 6px;
+  border-radius: 12px 20px 20px 12px;
   padding-left: 16px;
 }
-textarea.field::placeholder, .pillform input::placeholder { color: rgba(246, 235, 216, .55); }
+textarea.field::placeholder, .pillform input::placeholder { color: rgba(246, 235, 216, .8); }
+/* a dark field's hint is a soft cream, so it never reads as words already written (about 6:1 on the field) */
+input.field::placeholder { color: rgba(246, 235, 216, .62); }
+
+/* The writing box is the page: five lines of 31px, growing with the words to half the screen,
+   then scrolling inside. Its rule follows the 31px step (1px edge + 16px padding = 17px). */
+#write {
+  font-size: 21px; line-height: 31px;
+  min-height: 160px; max-height: min(52vh, 420px); max-height: min(52dvh, 420px);
+  padding: 16px 18px; border-radius: 12px 22px 22px 12px;
+  field-sizing: content; overflow-y: auto;
+  background-image:
+    linear-gradient(180deg, rgba(38, 29, 17, .86), rgba(26, 20, 12, .92)),
+    repeating-linear-gradient(180deg, transparent 0 30px, var(--paper-rule) 30px 31px);
+  background-position: 0 0, 0 17px;
+  background-repeat: repeat, no-repeat;
+  background-attachment: local, local;
+}
 
 /* the guided tour: one lit thing at a time, and a way out on every step. The frame is light, not a
    line: its glow sits over the dark around it (a 2px ring under the dark drew a grey line round it). */
@@ -931,6 +962,9 @@ body.touring { overflow: hidden; }
 .menu { display: grid; gap: 6px; margin: 4px 0 14px; }
 .menu .rows { gap: 8px; }
 .mrow b { font-size: 17px; line-height: 24px; }
+/* the menu is for finding a room fast: lower rows and smaller icons bring the whole list nearly into view */
+.mrow { padding: 8px 14px; min-height: 56px; gap: 12px; }
+.mrow .ico { width: 40px; height: 40px; }
 .mrow .mhere { color: var(--hue); font-size: 22px; line-height: 22px; }
 
 /* ── a thumb needs forty-four pixels ──
@@ -1113,8 +1147,13 @@ html.wrapped .tabs .star span.lbl { color: #FFD98A; }
    The palette hides overflow so it can fold to two rows. The chosen emoji's glow reached
    64px and the first emoji sits on the palette's corner, so choosing it lit a square behind
    it. The palette now keeps room inside its edge, a little more between rows so the fold
-   still lands between them, and a chosen emoji glows close enough to stay inside. */
-.pick { padding: 12px; margin: -8px -10px; row-gap: 12px; max-height: 148px; }
+   still lands between them, and a chosen emoji glows close enough to stay inside.
+   v63: the orbs fill the row and sit centred, five of 52px across a phone, two rows showing.
+   The fold lands where the third row begins (12 + 52 + 12 + 52 + 12 = 140), and a chosen
+   emoji's 14px glow keeps 12px of room on every side. Narrow phones take 48px orbs. */
+.pick { padding: 12px; margin: -12px; gap: 12px 9px; justify-content: center; max-height: 76px; }
+.pick .orb { flex: 0 0 52px; width: 52px; height: 52px; font-size: 26px; }
+@media (max-width: 367px) { .pick { max-height: 72px; } .pick .orb { flex-basis: 48px; width: 48px; height: 48px; } }
 /* The embers rise out of the core, which is what embers do. They were clipped to it along
    with the stars, which needed it to keep off the edge of the glass, so each one was sliced
    flat at the top of the core while it was still alight. They rise straight up the middle
@@ -1130,7 +1169,7 @@ html.wrapped .tabs .star span.lbl { color: #FFD98A; }
 .dc-face { position: relative; font-family: var(--emoji); font-size: clamp(62px, 19vw, 82px); line-height: 1; filter: drop-shadow(0 0 26px rgba(110, 217, 192, .5)); animation: rise var(--t) var(--ease) both; }
 .dc.cross .dc-face { filter: drop-shadow(0 0 30px rgba(255, 217, 138, .6)); }
 .dc-foot { display: grid; justify-items: center; gap: 8px; padding-top: 4px; animation: rise var(--t) var(--ease) 480ms both; }
-.dc-kept { display: grid; justify-items: center; gap: 2px; font-size: 13px; line-height: 18px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--ink); text-shadow: 0 1px 10px rgba(0, 0, 0, .9); animation: rise var(--t) var(--ease) 360ms both; }
+.dc-kept { display: grid; justify-items: center; gap: 2px; font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: 0; color: var(--ink); text-shadow: 0 1px 10px rgba(0, 0, 0, .9); animation: rise var(--t) var(--ease) 360ms both; }
 .dc-kept b { font-family: var(--display); font-weight: 500; font-size: 72px; line-height: 68px; letter-spacing: 0; color: #FFE9B0; text-shadow: 0 0 28px rgba(242, 201, 125, .4), 0 1px 10px rgba(0, 0, 0, .9); }
 /* the day a plant crosses, the phase is the headline and the count stands under it */
 .dc.cross .dc-kept { display: inline-flex; align-items: baseline; gap: 9px; }
@@ -1176,7 +1215,7 @@ html.wrapped .tabs .star span.lbl { color: #FFD98A; }
 .hm-words { display: grid; gap: 5px; min-width: 0; }
 .hm-line { font-family: var(--display); font-size: 24px; line-height: 29px; color: #FFF7D6; text-shadow: 0 1px 10px rgba(0, 0, 0, .8);
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.hm-words .kicker { letter-spacing: .12em; }
+.hm-words .kicker { letter-spacing: 0; }
 /* a dot that falls where a line breaks becomes the break (kickerDots in galaxy.js, the front
    page's own in landing.js); a dotted kicker in a hero or an act breaks only at a dot */
 .kd.cut { display: block; height: 0; overflow: hidden; }
@@ -1184,8 +1223,12 @@ html.wrapped .tabs .star span.lbl { color: #FFD98A; }
 .hm-more { justify-self: center; min-height: 44px; padding: 0 14px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--violet-text); }
 .hero14 .hm-today + .gpill { margin-top: 12px; }
 
-.gw-more { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; }
-.gw-more:empty { display: none; }
+/* "Show every emoji" sits centred under the one line of emoji: a quiet control, a full 44px to touch, taking
+   less height than that from the card (its margins tuck it under the row's glow room) */
+#pick-label { text-align: center; }
+.pick-foot { display: flex; justify-content: center; margin: -10px 0 -8px; }
+.pick-foot .pick-more { min-height: 44px; padding: 0 16px; }
+.pick-foot:not(:has(> :not([hidden]))) { display: none; }
 
 /* ═══ THE TIME LOG ════════════════════════════════════════════════════════════════════
    One month at a time: the calendar says which days were kept, and the rows under it
@@ -1215,7 +1258,7 @@ html.wrapped .tabs .star span.lbl { color: #FFD98A; }
 .ld-words b { font-family: var(--display); font-weight: 500; font-size: 60px; line-height: 60px; color: #FFE9B0; }
 
 /* an entry's line of facts: tighter than a heading, so the day, the hour and the time it took hold one line */
-.entry .kicker { letter-spacing: .1em; }
+.entry .kicker { letter-spacing: 0; }
 
 /* ═══ FEATHERED ═══════════════════════════════════════════════════════════════════════
    Where one thing meets another there used to be a line. The page under every hero began
@@ -1410,7 +1453,11 @@ textarea.field:focus { box-shadow: var(--margin-light), inset 0 0 16px rgba(110,
 .hname { font-size: clamp(22px, calc(16.35vw - 29.4px), 38px); line-height: 1.1; }
 
 /* his Give heading, in his mockup's serif */
-.glass .give-head { font-size: 24px; line-height: 30px; font-weight: 500; color: var(--ink); text-align: left; margin: 0 2px 4px; }
+.glass .give-head { font-size: 28px; line-height: 32px; font-weight: 500; color: var(--ink); text-align: left; margin: 0 2px 4px; }
+/* Give's four options stand on the page: the card around them goes bare, so each row has the width */
+.glass.card.give-card { background: none; border: 0; box-shadow: none; padding: 0; }
+.give-card .opt { padding: 12px 14px; }
+.give-card .opt .ico { width: 44px; height: 44px; }
 
 /* ═══ A ROOM ARRIVES ═══
    A room's first blocks rise into place, 28 ms apart, touchable from the first frame. Reduced
@@ -1465,3 +1512,99 @@ html[data-look] .stars.rise { z-index: 44; opacity: 1; transition: none; }
 html[data-look] .stars.rise i { width: 4px; height: 4px; margin: -2px 0 0 -2px; opacity: 1; transform: none; background: var(--sky, #FFF7D6); box-shadow: 0 0 10px 3px var(--sky-glow, rgba(255, 247, 214, .5)), 0 0 22px 6px var(--sky-far, rgba(255, 247, 214, .2)); animation: sky-rise 2.8s cubic-bezier(.33, 0, .15, 1) var(--w, 0ms) both; }
 html[data-look] .stars.rise i.now { width: 6px; height: 6px; margin: -3px 0 0 -3px; box-shadow: 0 0 14px 4px var(--sky-glow, rgba(255, 247, 214, .5)), 0 0 36px 12px var(--sky-far, rgba(255, 247, 214, .2)); }
 @keyframes sky-rise { 0% { translate: var(--fx, 0) var(--fy, 0); scale: 1.9; opacity: 0; } 8% { opacity: 1; } 84% { opacity: 1; } 100% { translate: 0 0; scale: 1; opacity: 0; } }
+
+/* ═══ v63 · BIGGER FIELDS, LESS EMPTY SPACE ═══
+   The writing card now starts right under his question. The Grow hero takes
+   the height of its words; the page under it overlaps only its 28px of padding, so the page's
+   darkening never lies across his statement. */
+.hero.grow-hero, .hero.room-hero, .hero.give-hero { min-height: auto; row-gap: 18px; padding-bottom: 28px; }
+/* his question is the headline here; the page's name and its two lines sit smaller above it */
+.hero.grow-hero h1 { font-size: 42px; line-height: 1; }
+.hero.grow-hero .top-words { gap: 2px; }
+.hero.grow-hero .kicker { font-size: 15px; line-height: 20px; }
+/* a room's title takes the height of its words and a short band of its scene, and the room starts under it */
+.hero.grow-hero + .page, .hero.room-hero + .page, .hero.give-hero + .page { margin-top: -28px; padding-top: 28px; }
+/* The hero's wash fades out over its last 72px, where the page used to take over. Here the page
+   takes over 28px from the end, so the wash holds until then and his words keep their dark. */
+.hero.grow-hero::before, .hero.room-hero::before, .hero.give-hero::before { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); }
+@media (min-width: 561px) {
+  .hero.grow-hero::before, .hero.room-hero::before, .hero.give-hero::before {
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent), linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent), linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+    mask-composite: intersect; }
+}
+#plant { min-height: 56px; }
+/* a Vibe room's two ways to share stand side by side as an even pair, and leaving the room sits under them (the code
+   is handed on from Bring somebody in, so it has no button of its own) */
+.actions:has(> #vb-bring) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.actions:has(> #vb-bring) > .btn.sm:not(#vb-leave) { min-height: 52px; padding: 6px 10px; font-size: 15px; line-height: 20px; white-space: normal; text-wrap: balance; border-radius: 18px; }
+.actions:has(> #vb-bring) > #vb-leave { grid-column: 1 / -1; min-height: 44px; }
+/* in a room's signals, what a signal is reads as a quieter note under what the room holds now */
+.signal-note, #vb-paxts .cap { font-size: 15px; line-height: 21px; color: var(--ink-2); }
+/* the journal holds more days on a screen: a smaller tile and tighter edges, so a short entry sits on one line */
+.entry { padding: 12px 14px; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; align-items: center; }
+.entry .thumb { width: 44px; height: 44px; font-size: 24px; }
+.entry .kicker { font-size: 13px; line-height: 18px; }
+/* a pill field's words fit its width: at 21px the goal's placeholder ran past the arrow */
+.pillform input { font-size: 18px; line-height: 26px; }
+/* on the narrowest phones a hint that cannot fit ends in an ellipsis, never a cut word (a field under 16px would make
+   iOS zoom the page, so the words do not shrink further) */
+.pillform input, input.field { text-overflow: ellipsis; }
+
+/* numbers and dates read from the left, at the size of every other field */
+input.field[type=number], input.field[type=date] { -webkit-appearance: none; appearance: none; min-height: 56px; text-align: left; font-variant-numeric: tabular-nums; font-size: 19px; }
+input.field[type=date]::-webkit-date-and-time-value { text-align: left; }
+/* a field that holds one emoji shows it large, in the middle */
+#ra, #rb, #any-in, #new-emoji { font-family: var(--emoji); font-size: 28px; line-height: 32px; text-align: center; min-height: 60px; }
+#new-emoji::placeholder { font-family: var(--body); font-size: 19px; }
+/* 17px, so a phone does not zoom when the link is touched */
+#sh-link { font-size: 17px; text-overflow: ellipsis; }
+
+/* Gratus Gives Together: the field first, a small line under it, then the four doors as even tiles */
+.tg-state { justify-self: start; }
+.stream .tg-note { font-size: 15px; line-height: 20px; margin-top: -4px; }
+.tg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tg-grid > * { min-width: 0; }
+.tg-grid .opt { flex-direction: column; justify-content: flex-start; text-align: center; min-height: 104px; padding: 16px 14px 14px; gap: 8px; }
+.tg-grid .opt .ico { width: 44px; height: 44px; }
+.tg-grid .opt .grow { flex: none; }
+.tg-grid .opt .grow b { text-wrap: balance; }
+
+/* ═══ v64 · LESS ═══════════════════════════════════════════════════
+   The last layer, so nothing above it wins by order. Each rule takes a frame away: the writing paper rests on the
+   night by itself, a room keeps one glass surface, a mark carries no ring, an emoji sits on the paper unboxed. */
+.compose { display: grid; gap: 12px; }
+/* Gratus Gives Together: the goal field sits on the scene, its offline word is a quiet note, and the four doors carry
+   their marks bare */
+.glass.stream:has(+ .tg-grid) { background: none; border: 0; box-shadow: none; padding: 0; }
+.glass.stream:has(+ .tg-grid) .tg-state { color: var(--ink-2); font-weight: 500; font-size: 14px; }
+.tg-grid .opt { min-height: 92px; }
+.tg-grid .opt .ico { width: auto; height: 32px; border: 0; background: none; box-shadow: none; font-size: 26px; line-height: 32px; }
+/* a Vibe room keeps one glass surface, its head; its PAXTs, its signals and its paper sit on the scene as sections,
+   and the room's code is mint so its name is the one gold thing */
+.glass.card.room-paxts, .glass.card:has(> #vb-signals), .glass.card:has(> #vb-text) { background: none; border: 0; box-shadow: none; padding: 0; }
+.vibehead .mono { color: var(--violet-text); }
+/* the journal: an emoji sits on the paper by itself (a photo keeps its tile and its light), and the margin is the warm
+   light already inside the left edge, so the hard 2px line goes */
+.entry .thumb:not(:has(img)) { background: none; border: 0; box-shadow: none; font-size: 30px; }
+.entry, .entrycard, [data-e] { border-left-width: 0; border-radius: 18px; }
+/* every hero speaks in one hand: its title and the lines under it are in the serif, and the sans is left to the
+   controls (his couplets under Grow and Give, his "A Few People. One Feed.", each room's line) */
+.hero .top-words .kicker { font-family: var(--display); font-size: 21px; line-height: 26px; font-weight: 500; text-wrap: balance; }
+#his-call, p.kicker.closing-line { font-family: var(--display); font-size: 21px; line-height: 26px; font-weight: 500; text-wrap: balance; }
+/* a day is one sheet of paper with its entries written down it, so the journal reads as pages, not forty cards */
+#jr-list .rows { gap: 0; border-radius: 20px; overflow: clip; background: var(--paper);
+  background-image: linear-gradient(180deg, rgba(38, 29, 17, .86), rgba(26, 20, 12, .92)), repeating-linear-gradient(180deg, transparent 0 27px, var(--paper-rule) 27px 28px);
+  box-shadow: var(--margin-light), var(--rim-gold); }
+#jr-list .rows > .entry { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 14px 16px; }
+#jr-list .rows > .entry:hover { box-shadow: none; background: rgba(246, 235, 216, .04); }
+#jr-list .rows > .entry:focus-visible { outline-offset: -4px; border-radius: 18px; }
+/* Give: the four doors are rows on one sheet of glass, so the screen holds one surface under his words */
+.give-doors { display: grid; border-radius: 22px; overflow: clip; background: rgba(12, 18, 34, .72); box-shadow: var(--rim-gold), var(--lit-rest); }
+.give-doors > .opt { background: none; border: 0; box-shadow: none; border-radius: 0; }
+.give-doors > .opt:hover { background: rgba(255, 255, 255, .04); box-shadow: none; }
+.give-doors > .opt:focus-visible { outline-offset: -4px; border-radius: 20px; }
+/* the emoji you are planting: one row of five shows, and the rest are not laid out at all until Show every emoji opens
+   them. Clipped, they still sat under the Plant button and took keyboard stops nobody could see. */
+.pick:not(.open) > :nth-child(n+6) { display: none; }

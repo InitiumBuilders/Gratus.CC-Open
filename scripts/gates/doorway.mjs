@@ -181,7 +181,7 @@ if (blurred) { const r = await stepBlur(blurred); say(r.spot && r.f !== 'none', 
 // names now. Each lit step is read for any line of the page's words that an edge of the frame
 // crosses. The control leaves the label out and must find the cut.
 const GALJS = fs.readFileSync(path.join(ROOT, 'assets/js/galaxy.js'), 'utf8');
-const LABEL = "const l = lab && lab.matches('.kicker') ? lab.getBoundingClientRect() : null;";
+const LABEL = "const l = lab && lab.matches('.kicker, .label') ? lab.getBoundingClientRect() : null;";
 const unlabelled = GALJS.split(LABEL).length === 2 ? GALJS.replace(LABEL, () => 'const l = null;') : null;
 say(!!unlabelled, 'the label control has its line to change');
 async function frames(js, gal) {

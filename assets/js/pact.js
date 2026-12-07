@@ -26,7 +26,7 @@ import {
   verifyGarden, sha256hex, nameProblem, MAX_NAME, MAX_DOC_BYTES,
 } from '../../engine/paxt.js?v=1';
 import { supported, keyFor, has } from './keys.js?v=1';
-import { reading, intent, narrate, marks } from './clerk.js?v=1';
+import { reading, intent, narrate, marks, sentence } from './clerk.js?v=2';
 
 // Each signed line is checked once on this device. A line's verdict never changes (the same address, line and
 // signature always give the same answer), so a pass is remembered under the hash of the three and no room open
@@ -102,8 +102,6 @@ export function setGo(fn) { if (typeof fn === 'function') goFn = fn; }
 export function setSheet(fn) { if (typeof fn === 'function') sheetFn = fn; }
 
 /* ------------------------------------------------------------------ pure helpers (Node can run these) */
-
-const first = (s) => { const t = String(s || ''); return t.charAt(0).toUpperCase() + t.slice(1); };
 
 /** Said when a send failed and no server answered, in place of the browser's own words such as "Failed to fetch". */
 export const NOT_SENT = 'It could not be sent. Check the connection and try again.';
@@ -182,12 +180,12 @@ export function draftDoc({ title, body, threshold, closes, now = Date.now(), id 
   try {
     doc = template({ id: pid, title: t, threshold: n, opens: new Date(now), closes: day, body: text });
   } catch (e) {
-    return { ok: false, errors: [first(e.message)] };
+    return { ok: false, errors: [sentence(e.message)] };
   }
   const pr = parseGarden(doc);
   if (!pr.ok) {
     const long = new TextEncoder().encode(doc).length > MAX_DOC_BYTES;
-    return { ok: false, errors: long ? ['The text is too long. Keep it under ' + MAX_DOC_BYTES + ' bytes.'] : pr.errors };
+    return { ok: false, errors: long ? ['The text is too long. Keep it under ' + MAX_DOC_BYTES + ' bytes.'] : pr.errors.map(sentence) };
   }
   return { ok: true, id: pid, doc };
 }
@@ -358,6 +356,15 @@ function readingOf(rec) {
     PAXT: true, false, null while it is being asked, or 'unknown' when it could not be asked), notice (what
     happened to the last join or leave, or ''), safari (true the one time the room says where a key made in a
     Safari tab lives) }. Every string goes through esc(). */
+/** The text exactly as signed, as markup: its header lines quiet, and the promise under the rule in the serif. The
+    characters, and so the text a person copies, are exactly the record's. */
+export function docHtml(doc) {
+  const s = String(doc == null ? '' : doc);
+  const cut = s.indexOf('\n---\n');
+  if (cut < 0) return esc(s);
+  return '<span class="pact-doc-head">' + esc(s.slice(0, cut + 5)) + '</span><span class="pact-doc-body">' + esc(s.slice(cut + 5)) + '</span>';
+}
+
 export function roomHtml(st, now = Date.now()) {
   const { rec } = st;
   const t = rec.terms;
@@ -392,7 +399,6 @@ export function roomHtml(st, now = Date.now()) {
   acts += btn('pact-recount', 'quiet', 'Recount it yourself', false);
 
   return '<div class="glass card pact-head">' +
-      '<span class="kicker mint">A PAXT</span>' +
       '<h2 class="pact-title">' + esc(t.title) + '</h2>' +
       '<p class="pact-say">' + esc(narrate(t, rec.count, now)) + '</p>' +
       (said ? '<p class="cap pact-intent">' + esc(said) + '</p>'
@@ -407,12 +413,12 @@ export function roomHtml(st, now = Date.now()) {
           '<p class="cap">The clerk finds these by plain matching. It cannot tell why they were written.</p>' +
         '</div>'
       : '') +
-    '<div class="glass card">' +
+    '<div class="glass card" data-part="text">' +
       '<span class="kicker">The text, exactly as signed</span>' +
-      '<pre class="pact-doc mono" tabindex="0" aria-label="the text of this PAXT">' + esc(rec.doc) + '</pre>' +
+      '<pre class="pact-doc mono" tabindex="0" aria-label="the text of this PAXT">' + docHtml(rec.doc) + '</pre>' +
       '<p class="cap">Text fingerprint: <b class="mono pact-hash">' + esc(fingerprint(rec.digest.short)) + '</b>. Every signed line names this text by it, so a signature can only mean this text. ' + esc(FINGERPRINT_NOTE) + '</p>' +
     '</div>' +
-    '<div class="glass card">' +
+    '<div class="glass card" data-part="clerk">' +
       '<span class="kicker">The clerk reads it</span>' +
       (read.length
         ? '<ol class="pact-read" role="list">' + read.map((s) => '<li><span class="pact-n" aria-hidden="true">' + esc(s.n) + '</span><span class="body">' + esc(s.text) + '</span></li>').join('') + '</ol>'
@@ -699,7 +705,7 @@ function askName(title, short, safari) {
       const name = $('#pj-name', sh.el).value.replace(/\s+/g, ' ').trim();
       // the engine's one rule for names, so the room never sends a name the record would refuse
       const bad = nameProblem(name);
-      if (bad) { toast(first(bad)); return; }
+      if (bad) { toast(sentence(bad)); return; }
       done = true; resolve(name); sh.close();
     });
   });
@@ -815,7 +821,7 @@ async function sign(host, id, choice, name) {
     }
   }
   const bad = entryProblem(entry);
-  if (bad) { toast(first(bad)); settle(); return; }
+  if (bad) { toast(sentence(bad)); settle(); return; }
   let r, d;
   try {
     r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ act: 'sign', id, entry }) });
@@ -825,8 +831,8 @@ async function sign(host, id, choice, name) {
     return;
   }
   if (!r.ok) {
-    const why = d && typeof d.error === 'string' ? first(d.error.trim()) : '';
-    await failed(host, id, entry, name, why ? 'It was not recorded. ' + why + (/[.!?]$/.test(why) ? '' : '.') : 'It was not recorded.');
+    const why = d && typeof d.error === 'string' ? sentence(d.error) : '';
+    await failed(host, id, entry, name, why ? 'It was not recorded. ' + why : 'It was not recorded.');
     return;
   }
   delete unsent[id];
@@ -968,7 +974,7 @@ async function takeOff(id) {
   try {
     const r = await fetch('/api/vibes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ act: 'paxt-detach', code: s.code, id, keeper: s.keeper }) });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok || !d.vibe) throw refusal(d && typeof d.error === 'string' ? first(d.error.trim()) : 'It was not taken off.');
+    if (!r.ok || !d.vibe) throw refusal(d && typeof d.error === 'string' ? sentence(d.error) : 'It was not taken off.');
     const ids = Array.isArray(d.vibe.paxts) ? d.vibe.paxts : s.ids.filter((x) => x !== id);
     s.ids = stripIds(ids);
     toast('Taken off this room. The PAXT is still open at its own link.');
@@ -989,7 +995,7 @@ async function attachTo(room, id) {
     const r = await fetch('/api/vibes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ act: 'paxt-attach', code: room, id }) });
     const d = await r.json().catch(() => ({}));
     if (r.ok && d.vibe && Array.isArray(d.vibe.paxts)) return d.vibe.paxts;
-    toast('The PAXT is open, but it could not be added to the room.' + (d && typeof d.error === 'string' ? ' ' + first(d.error.trim()) : ''), 4200);
+    toast('The PAXT is open, but it could not be added to the room.' + (d && typeof d.error === 'string' ? ' ' + sentence(d.error) : ''), 4200);
   } catch (e) {
     toast('The PAXT is open, but it could not be added to the room. Check the connection.', 4200);
   }
@@ -1016,8 +1022,8 @@ export function openDraft({ room: roomCode = '', onAttach = null } = {}) {
   const now = Date.now();
   // named roomCode here: `room` is this module's last PAXT room, set below once the new one opens
   const inRoom = typeof roomCode === 'string' && /^[A-Z0-9]{1,12}$/.test(roomCode);
-  const sh = sheetFn('<div class="hero-sm"><span class="orb lg lit"><span>✦</span></span><h2>Write a PAXT</h2><span class="kicker mint">One plain text, joined line by line</span></div>' +
-    '<input class="field" id="pd-title" maxlength="80" placeholder="name it: Sunday dinners, The shared garden" aria-label="the title">' +
+  const sh = sheetFn('<div class="hero-sm"><span class="orb lg lit"><span>✦</span></span><h2>Write a PAXT</h2></div>' +
+    '<input class="field" id="pd-title" maxlength="80" placeholder="Name it, like Sunday dinners" aria-label="the title">' +
     '<textarea class="field pact-draft" id="pd-body" rows="8" maxlength="18000" aria-label="the text">' + esc(INTENT + '\n\n') + '</textarea>' +
     '<p class="cap">Write what you are promising each other. Keep the intent line, so nobody joins without meaning to.</p>' +
     '<div class="pact-pair"><input class="field" id="pd-need" type="number" inputmode="numeric" min="2" max="' + THRESHOLD_MAX + '" step="1" value="3" aria-label="how many keys must join"><span class="cap">keys must join for it to be in force</span></div>' +
@@ -1062,7 +1068,7 @@ export function openDraft({ room: roomCode = '', onAttach = null } = {}) {
       if (r.status === 409 && attempt === 0) continue;
       if (!r.ok) {
         const why = d && Array.isArray(d.problems) && d.problems.length ? d.problems[0] : d && typeof d.error === 'string' ? d.error : 'It was not opened.';
-        toast(first(why), 4200); reset(); return;
+        toast(sentence(why), 4200); reset(); return;
       }
       const rec = await checkRecord(d, draft.id);
       if (rec.ok) room = { id: draft.id, rec, at: Date.now(), busy: '' };

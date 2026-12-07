@@ -117,6 +117,13 @@ for (const [label, route] of VIEWS) {
   await v.page.click('#write'); await v.page.keyboard.type('the first light');
   for (const i of [0, 3, 4, 7]) {
     const o = (await v.page.$$('#pick [data-pick]'))[i]; if (!o) continue;
+    // Since v64 the row shows five emoji and keeps the rest behind Show every emoji, so one past
+    // the fifth is chosen the way a person reaches it: open the row, then choose.
+    if (!(await o.isVisible())) {
+      const more = await v.page.$('#pick-more');
+      if (more && (await more.isVisible())) { await more.click(); await v.page.waitForTimeout(600); }
+    }
+    if (!(await o.isVisible())) { say(false, 'emoji ' + (i + 1) + ' in Grow can be reached'); continue; }
     await o.scrollIntoViewIfNeeded(); await o.click(); await v.page.waitForTimeout(350);
     const found = await v.page.evaluate(cuts, SEEN);
     found.forEach((f) => report.push('grow, emoji ' + (i + 1) + ' chosen: ' + f.el + ' cut on the ' + f.side + ' by ' + f.by + ' at ' + f.dist + 'px, ' + f.left + ' left'));

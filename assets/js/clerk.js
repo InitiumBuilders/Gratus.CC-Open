@@ -22,6 +22,12 @@ export function spell(n) {
 
 const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** A refusal said as a sentence: a capital first, and a full stop when the words came without one. */
+export function sentence(s) {
+  const t = String(s == null ? '' : s).trim();
+  return !t ? '' : /[.!?]["'”’)\]]*$/.test(t) ? upper(t) : upper(t) + '.';
+}
+
 /** A moment (ms or Date) as plain English in UTC, the zone the header is written in: "1 December", with the year
     only when it is not the year of `now`, and the time only when it is not the start of the day. */
 export function plainDate(when, now) {
@@ -197,10 +203,12 @@ const AP = "['’]";
 // an amount: a currency sign before a number, a code or a currency word beside one
 const MONEY = [
   /[$€£¥₹₿]\s?\d/,
-  // starts only where a number starts, so a long run of digits is read once and not once from every digit
-  /(?<![\d,.])\d[\d,.]*\s?(?:USD|EUR|GBP|JPY|CHF|CAD|AUD|BTC|ETH|USDC|USDT|DAI|DASH)\b/,
+  // starts only where a run of digits, commas and points starts, and the run may open with a point (.5 BTC), so a
+  // long run is read once and not once from every digit in it
+  /(?<![\d,.])[,.]*\d[\d,.]*\s?(?:USD|EUR|GBP|JPY|CHF|CAD|AUD|BTC|ETH|USDC|USDT|DAI|DASH)\b/,
   /\b(?:USD|EUR|GBP|JPY|CHF|CAD|AUD|BTC|ETH|USDC|USDT|DAI|DASH)\s?\d/,
-  /\b\d[\d,.]*\s?(?:dollars?|euros?|cents|bucks|sats|satoshis?|bitcoins?|rupees|pesos|yen)\b/i,
+  // the same start, for an amount written with a word
+  /(?<![\d,.])[,.]*\d[\d,.]*\s?(?:dollars?|euros?|cents|bucks|sats|satoshis?|bitcoins?|rupees|pesos|yen)\b/i,
   /\d\s?Dash\b/,
   // a currency named on its own
   /\b(?:USD|EUR|GBP|USDC|USDT|DASH)\b/,

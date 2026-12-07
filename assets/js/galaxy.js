@@ -590,7 +590,7 @@ function viewVibes() {
   if (vibeCounts === null && S.vibes.length) loadVibeCounts();
   return hero(scene('vibes'), { cls: 'room-hero', h1: 'Gratus Vibes', k1: 'A Few People. One Feed.' }) +
     '<div class="page">' +
-    (S.vibes.length ? '<div class="chips row">' + S.vibes.map((x) => '<button class="chip' + (v && v.code === x.code ? ' on' : '') + '" data-vopen="' + esc(x.code) + '">' + esc(x.emoji || '✦') + ' ' + esc(x.name || x.code) + (vibeUnread(x) ? '<i class="dot"></i>' : '') + '</button>').join('') + '</div>' : '') +
+    (S.vibes.length > 1 ? '<div class="chips row">' + S.vibes.map((x) => '<button class="chip' + (v && v.code === x.code ? ' on' : '') + '" data-vopen="' + esc(x.code) + '">' + esc(x.emoji || '✦') + ' ' + esc(x.name || x.code) + (vibeUnread(x) ? '<i class="dot"></i>' : '') + '</button>').join('') + '</div>' : '') +
     (unreadRooms() ? '<p class="vibeline"><i class="vibemark"></i>' + (unreadRooms() === 1 ? 'One of your rooms has words you have not read.' : unreadRooms() + ' of your rooms have words you have not read.') + '</p>' : '') +
     (!v ? '<div class="glass card"' + (S.vibes.length ? '' : ' data-state="empty"') + '><p class="body">A room with a name and a code. Everyone holding the code reads what is posted there.</p>' +
       '<div class="two"><input class="field" id="vb-code" maxlength="12" placeholder="e.g. K7M2QP" aria-label="a vibe code"><button class="btn" id="vb-join">Go in</button></div>' +
@@ -598,8 +598,8 @@ function viewVibes() {
     (vibeState === 'loading' ? '<p class="cap">Opening the room...</p>' : '') +
     (vibeState === 'offline' && !v ? '<p class="cap">No vibe answered on that code. Check it and try again.</p>' : '') +
     (v ? '<div class="glass card vibehead"><span class="v-ico">' + esc(v.emoji) + '</span><div><b>' + esc(v.name) + '</b>' + (v.about ? '<span class="body">' + esc(v.about) + '</span>' : '') +
-        '<span class="cap">' + plural(v.count, 'gratitude') + ' · ' + plural(v.voices, 'voice') + ' · code <b class="mono">' + esc(v.code) + '</b></span></div>' +
-        '<div class="actions"><button class="btn sm" id="vb-share">Share the code</button><button class="btn sm" id="vb-bring">Bring somebody in</button><button class="btn sm" id="vb-passage">Share what grew</button><button class="btn sm quiet" id="vb-leave">Leave this room</button></div></div>' +
+        '<span class="cap">' + [v.count ? plural(v.count, 'gratitude') : '', v.voices ? plural(v.voices, 'voice') : '', 'code <b class="mono">' + esc(v.code) + '</b>'].filter(Boolean).join(' · ') + '</span></div>' +
+        '<div class="actions"><button class="btn sm" id="vb-bring">Bring somebody in</button><button class="btn sm" id="vb-passage">Share what grew</button><button class="btn sm quiet" id="vb-leave">Leave this room</button></div></div>' +
       (roomField(v.posts).length ? '<div class="eyebrow"><h2>What this room grew</h2><span class="more">' + plural(roomField(v.posts).length, 'kind') + '</span></div><div class="roomfield">' + roomField(v.posts).map((x) => '<span class="rf"><span class="orb sm"><span>' + esc(x[0]) + '</span></span><b>' + x[1] + '</b></span>').join('') + '</div>' : '') +
       // PAXTs and signals: pact.js and signal.js fill these slots, loaded only once a room is open
       '<div id="vb-paxts"></div><div class="actions"><button class="btn sm" id="vb-paxt-new">Write a PAXT for this room</button></div>' +
@@ -739,14 +739,14 @@ async function openProjectPage(slug) {
 let pactMod = null, pactCssAsked = null;
 function pactCss() {
   return pactCssAsked ||= new Promise((done) => {
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/assets/css/pact.css?v=1';
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/assets/css/pact.css?v=4';
     const t = setTimeout(done, 2500);   // a stylesheet that never arrives must not keep the room shut
     l.onload = l.onerror = () => { clearTimeout(t); done(); };
     document.head.appendChild(l);
   });
 }
 function pacts() {
-  pactMod ||= Promise.all([import('./pact.js?v=1'), pactCss()])
+  pactMod ||= Promise.all([import('./pact.js?v=4'), pactCss()])
     .then(([m]) => { m.setSheet(sheet); m.setGo((path, id) => openPact(id)); return m; })
     .catch((e) => { pactMod = null; throw e; });   // a failed load is tried again on the next tap
   return pactMod;
@@ -803,7 +803,7 @@ let signalMod = null;
 // a post's answer carries the room without its PAXT list, so the last list each room sent is kept here
 const roomPaxts = {};
 function signals() {
-  signalMod ||= Promise.all([import('./signal.js?v=1'), pactCss()])
+  signalMod ||= Promise.all([import('./signal.js?v=2'), pactCss()])
     .then(([m]) => { m.setSheet(sheet); return m; })
     .catch((e) => { signalMod = null; throw e; });   // a failed load is tried again on the next look
   return signalMod;
@@ -1523,11 +1523,12 @@ function viewGarden() {
 function viewTogether() {
   return hero(scene('vibes'), { cls: 'room-hero', h1: 'Gratus Gives Together', k1: 'Set Your Gratus Goals' }) +
     '<div class="page">' + goalsBlock() +
-    '<button class="glass opt" id="tg-vibes"><span class="ico">\u2726</span><span class="grow"><b>' + esc(M('vibes')) + '</b></span><span class="arrow">\u203a</span></button>' +
-    '<button class="glass opt" id="tg-people"><span class="ico">\u273f</span><span class="grow"><b>' + esc(M('people')) + '</b></span><span class="arrow">\u203a</span></button>' +
-    '<button class="glass opt" id="tg-galaxy"><span class="ico">\u2726</span><span class="grow"><b>' + esc(M('galaxy')) + '</b></span><span class="arrow">\u203a</span></button>' +
-    '<button class="glass opt" id="tg-paxt"><span class="ico">\u25c8</span><span class="grow"><b>' + esc(T('menu.paxt', 'Gratus PAXTs')) + '</b></span><span class="arrow">\u203a</span></button>' +
-    '</div>';
+    '<div class="tg-grid">' +
+    '<button class="glass opt" id="tg-vibes"><span class="ico">\u2726</span><span class="grow"><b>' + esc(M('vibes')) + '</b></span></button>' +
+    '<button class="glass opt" id="tg-people"><span class="ico">\u273f</span><span class="grow"><b>' + esc(M('people')) + '</b></span></button>' +
+    '<button class="glass opt" id="tg-galaxy"><span class="ico">\u{25CE}</span><span class="grow"><b>' + esc(M('galaxy')) + '</b></span></button>' +
+    '<button class="glass opt" id="tg-paxt"><span class="ico">\u25c8</span><span class="grow"><b>' + esc(T('menu.paxt', 'Gratus PAXTs')) + '</b></span></button>' +
+    '</div></div>';
 }
 
 // ── EVERYWHERE ──
@@ -1642,22 +1643,25 @@ function growPalette() {
 function viewGrow() {
   const pal = growPalette();
   const tags = C.book.tags.concat(draft.tags.filter((t) => !C.book.tags.includes(t)));
-  return hero(scene('grow'), { h1: 'Grow', k1: 'Plant Today', k2: 'A Brighter Tomorrow', low: '<p class="statement in" style="--i:2">What are you grateful for today?</p>' }) +
+  return hero(scene('grow'), { cls: 'grow-hero', h1: 'Grow', k1: 'Plant Today', k2: 'A Brighter Tomorrow', low: '<p class="statement in" style="--i:2">What are you grateful for today?</p>' }) +
     '<div class="page">' +
-    '<div class="glass card">' +
-    '<textarea class="field" id="write" rows="3" placeholder="Start your gratitude entry..." aria-label="your gratitude entry">' + esc(draft.text) + '</textarea>' +
-    '<div class="tools"><label class="chip" id="photo-chip">' + I.cam + ' Photo<input type="file" id="photo" accept="image/*" hidden></label>' + (navigator.mediaDevices && window.MediaRecorder ? '<button class="chip" id="voice">' + I.mic + ' Voice</button>' : '') + '</div>' +
+    // the paper is the one surface here: no glass around it, the tools and the emoji sit on the night
+    '<div class="compose">' +
+    '<textarea class="field" id="write" rows="5" placeholder="Start your gratitude entry..." aria-label="your gratitude entry">' + esc(draft.text) + '</textarea>' +
+    // Photo, Voice and Tags are one row of equal chips under the words
+    '<div class="tools"><label class="chip" id="photo-chip">' + I.cam + ' Photo<input type="file" id="photo" accept="image/*" hidden></label>' + (navigator.mediaDevices && window.MediaRecorder ? '<button class="chip" id="voice">' + I.mic + ' Voice</button>' : '') +
+      (draft.tags.length ? '' : '<button class="chip" id="tags-open">+ ' + esc(T('grow.tags', 'Tags')) + '</button>') + '</div>' +
     '<div class="photoprev" id="photoprev" hidden></div>' +
     '<div class="glass voiceprev" id="voiceprev"' + (draft.voice ? '' : ' hidden') + '><span class="kicker mint">Your voice · ' + fmtDur(draft.voiceDur) + '</span><audio controls id="voice-audio"></audio><button class="btn sm quiet" id="voice-drop">Remove the recording</button></div>' +
-    '<span class="kicker mint">The emoji you are planting</span>' +
-    '<div class="pick" id="pick">' + pal.map((e) => '<button class="orb' + (draft.emoji === e ? ' on' : '') + '" data-pick="' + esc(e) + '" aria-label="' + esc(nameOf(e)) + '"><span>' + esc(e) + '</span></button>').join('') + '<button class="orb empty" id="pick-any" aria-label="any emoji"><span>+</span></button></div>' +
+    // one line of emoji shows; the quiet control centred under the row opens the rest
+    '<span class="label" id="pick-label">The emoji you are planting</span>' +
+    '<div class="pick" id="pick" role="group" aria-labelledby="pick-label">' + pal.map((e) => '<button class="orb' + (draft.emoji === e ? ' on' : '') + '" data-pick="' + esc(e) + '" aria-label="' + esc(nameOf(e)) + '"><span>' + esc(e) + '</span></button>').join('') + '<button class="orb empty" id="pick-any" aria-label="any emoji"><span>+</span></button></div>' +
+    '<div class="pick-foot"><button class="btn sm quiet pick-more" id="pick-more">Show every emoji</button></div>' +
     // Tags are asked for, not laid out: thirteen of them stood between the words and the
     // button that keeps them. They open in place, and stay open once one is chosen.
     '<div class="chips" id="tags"' + (draft.tags.length ? '' : ' hidden') + '>' + tags.map((t) => '<button class="chip' + (draft.tags.includes(t) ? ' on' : '') + '" data-tag="' + esc(t) + '">' + esc(t) + '</button>').join('') + '<button class="chip" id="tag-any">+ tag</button></div>' +
-    '<div class="gw-more">' + (pal.length > 7 ? '<button class="btn sm quiet pick-more" id="pick-more">Show every emoji</button>' : '') +
-      (draft.tags.length ? '' : '<button class="btn sm quiet" id="tags-open">+ ' + esc(T('grow.tags', 'Tags')) + '</button>') + '</div>' +
     '<button class="btn mint wide" id="plant">Plant My Gratus 🌱</button></div>' +
-    '<p class="kicker" style="text-align:center">A small moment. A brighter tomorrow.</p>' +
+    '<p class="kicker closing-line" style="text-align:center">A small moment. A brighter tomorrow.</p>' +
     '</div>';
 }
 // ── GRATUS GOALS · what you are growing toward, and the stream of everyone's ──
@@ -1665,9 +1669,10 @@ let feed = null, feedState = 'idle';
 function goalRow(g, mine) { const d = new Date(g.at); const when = isNaN(d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); return '<div class="glass goal' + (mine ? ' mine' : '') + '"><span class="orb"><span>' + esc(g.emoji || '🌱') + '</span></span><span class="grow"><b>' + esc(g.text) + '</b><span>' + esc(g.name || 'Someone') + (when ? ' · ' + esc(when) : '') + (mine && !g.synced ? ' · on this device' : '') + '</span></span>' + (mine ? '<button class="x" data-goal-x="' + esc(g.id) + '" aria-label="remove">×</button>' : '') + '</div>'; }
 function goalsBlock() {
   const mine = S.goals.slice().reverse(); const others = (feed || []).filter((g) => !S.goals.some((m) => m.id === g.id || (m.text === g.text && m.name === g.name)));
-  return '<div class="glass stream"' + (mine.length || others.length ? '' : ' data-state="empty"') + '><div class="eyebrow" style="padding-top:0"><h2>Gratus Goals</h2>' + (feedState === 'offline' ? '<span class="more">not connected</span>' : '') + '</div>' +
-    '<p class="cap">What are you growing toward? Everyone here can see these.</p>' +
+  // the room is titled Set Your Gratus Goals, so the stream starts at the field
+  return '<div class="glass stream"' + (mine.length || others.length ? '' : ' data-state="empty"') + '>' + (feedState === 'offline' ? '<span class="label tg-state">not connected</span>' : '') +
     '<div class="pillform" style="max-width:none"><input id="goal-in" maxlength="160" placeholder="A goal I am growing toward..." aria-label="a Gratus goal" autocomplete="off"><button class="go" id="goal-post" aria-label="post the goal">→</button></div>' +
+    '<p class="cap tg-note">Everyone here can see these.</p>' +
     (mine.length ? '<div class="rows">' + mine.map((g) => goalRow(g, true)).join('') + '</div>' : '') +
     (others.length ? '<span class="kicker mint" style="padding-top:6px">The stream</span><div class="rows">' + others.slice(0, 12).map((g) => goalRow(g, false)).join('') + '</div>' : (feedState === 'loading' ? '<p class="cap">Listening for the stream…</p>' : '')) + '</div>';
 }
@@ -1806,16 +1811,16 @@ function playCeremonies(list, done, opts) {
 
 // ── GIVE ──
 function viewGive() {
-  return hero(scene('give'), { h1: 'Give', k1: 'Grow With Gratus!', k2: 'Give And Grow Together!', low: '<p class="statement in" style="--i:2">Give the Gift That Keeps On Giving.</p>' }) +
-    '<div class="page">' + '<p class="kicker mint" id="his-call" style="text-align:center;font-weight:600"></p>' +
-    '<div class="glass card"><h2 class="give-head">Choose how to give:</h2>' +
+  return hero(scene('give'), { cls: 'give-hero', h1: 'Give', k1: 'Grow With Gratus!', k2: 'Give And Grow Together!', low: '<p class="statement in" style="--i:2">Give the Gift That Keeps On Giving.</p>' }) +
+    '<div class="page">' + '<p class="kicker mint" id="his-call" style="text-align:center"></p>' +
+    '<div class="give-card glass card"><h2 class="give-head">Choose how to give:</h2><div class="give-doors">' +
     '<button class="glass opt" id="give-gift"><span class="ico gold">' + I.gift + '</span><span class="grow"><b>Give a Gratus Gift</b><span>Turn your gratitude into a gift for someone else.</span></span><span class="arrow">›</span></button>' +
     '<button class="glass opt" id="give-giveth"><span class="ico gold">' + I.giveth + '</span><span class="grow"><b>Give with Giveth</b><span>Plant a Gratus Seed with your gift.</span></span><span class="arrow">›</span></button>' +
     '<button class="glass opt" id="give-project"><span class="ico">' + I.people + '</span><span class="grow"><b>Support a Project</b><span>Give to people, places or causes that matter.</span></span><span class="arrow">›</span></button>' +
     '<button class="glass opt" id="give-world"><span class="ico">' + I.globe + '</span><span class="grow"><b>Give to the World</b><span>Be part of a kinder, brighter planet.</span></span><span class="arrow">›</span></button>' +
-    '<p class="statement quiet" style="text-align:center">“Give what grows.”</p></div>' +
+    '</div><p class="statement quiet" style="text-align:center">“Give what grows.”</p></div>' +
     (S.gifts.given.length ? '<div class="eyebrow"><h2>Gifts you gave</h2></div><div class="rows">' + S.gifts.given.slice().reverse().slice(0, 4).map((g) => '<button class="glass opt" data-given="' + esc(g.id) + '"><span class="ico">' + esc(g.emoji) + '</span><span class="grow"><b>To ' + esc(g.to || 'someone') + '</b><span>' + esc(plural(g.days, 'day')) + ' · ' + esc(fmtDay(g.at)) + (Number(g.seen) ? ' · ' + esc(plural(Number(g.seen), 'word') + ' back') : '') + '</span></span><span class="arrow">link</span></button>').join('') + '</div>' : '') +
-    '<p class="kicker" style="text-align:center">Give today. A brighter tomorrow.</p></div>';
+    '<p class="kicker closing-line" style="text-align:center">Give today. A brighter tomorrow.</p></div>';
 }
 // Partners, as they actually are. What used to be here carried a quote nobody at Giveth
 // ever said and a five star rating nobody ever gave, printed as if both were facts. An app
@@ -2206,7 +2211,7 @@ function giveSheet(pre) {
 }
 function shareSheet(g) {
   const text = (S.name || 'Someone') + ' grew you a Gratus Gift. ' + plural(g.days, 'day') + ' of gratitude.';
-  const sh = sheet('<div class="hero-sm"><span class="orb lg lit"><span>' + esc(g.emoji) + '</span></span><h2>Share the gift</h2><span class="kicker mint">The whole journey lives inside the link.</span></div><p class="cap">They can send back that it landed and kept growing. It carries no words.</p><input class="field" id="sh-link" readonly aria-label="the link" value="' + esc(g.link) + '" style="font-size:15px"><div class="actions"><button class="btn gold" id="sh-share">Share</button><button class="btn" id="sh-copy">Copy the link</button><button class="btn quiet" id="sh-preview">Preview the journey</button></div>');
+  const sh = sheet('<div class="hero-sm"><span class="orb lg lit"><span>' + esc(g.emoji) + '</span></span><h2>Share the gift</h2><span class="kicker mint">The whole journey lives inside the link.</span></div><p class="cap">They can send back that it landed and kept growing. It carries no words.</p><input class="field" id="sh-link" readonly aria-label="the link" value="' + esc(g.link) + '"><div class="actions"><button class="btn gold" id="sh-share">Share</button><button class="btn" id="sh-copy">Copy the link</button><button class="btn quiet" id="sh-preview">Preview the journey</button></div>');
   $('#sh-copy', sh.el).addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(g.link); toast('Link copied'); } catch (e) { $('#sh-link', sh.el).select(); toast('Select and copy'); }
     sh.close(); sendOff(g);
@@ -2958,10 +2963,15 @@ function tourPaint(step) {
     // The label that names the lit thing is lit with it: the emoji's label sat just above the
     // grid, inside the frame's margin, and the frame's top edge ran through its words.
     const lab = el.previousElementSibling;
-    const l = lab && lab.matches('.kicker') ? lab.getBoundingClientRect() : null;
+    const l = lab && lab.matches('.kicker, .label') ? lab.getBoundingClientRect() : null;
     const b = l && l.height && t.top - l.bottom < 24
       ? { left: Math.min(t.left, l.left), top: l.top, right: Math.max(t.right, l.right), bottom: t.bottom }
       : { left: t.left, top: t.top, right: t.right, bottom: t.bottom };
+    // and so is the quiet control just under it that belongs to it (Show every emoji): it sat inside the frame's
+    // margin, and the frame's bottom edge ran through its words
+    const ft = el.nextElementSibling;
+    const f = ft && ft.matches('.pick-foot') && ft.offsetHeight ? ft.getBoundingClientRect() : null;
+    if (f && f.top - b.bottom < 24) { b.left = Math.min(b.left, f.left); b.right = Math.max(b.right, f.right); b.bottom = Math.max(b.bottom, f.bottom); }
     b.width = b.right - b.left; b.height = b.bottom - b.top;
     const pad = 10;
     const below = b.bottom + 200 < innerHeight;
@@ -3281,8 +3291,11 @@ function wire() {
   const ob = $('#open-book'); if (ob) ob.addEventListener('click', () => go('gratus', 'growth'));
   const og = $('#open-galaxy'); if (og) og.addEventListener('click', () => go('gratus', 'galaxy'));
   const w = $('#write'); if (w) w.addEventListener('input', () => { draft.text = w.value; pageTouched(); keepDraft(); });
+  // the box grows with the words; where field-sizing is missing, its height follows them here
+  { const wg = $('#write'); if (wg && !(window.CSS && CSS.supports('field-sizing', 'content'))) { const fit = () => { wg.style.height = 'auto'; wg.style.height = Math.min(wg.scrollHeight + 2, Math.round(innerHeight * .52), 420) + 'px'; }; wg.addEventListener('input', fit); if (wg.value) fit(); } }
   $$('[data-pick]').forEach((b) => b.addEventListener('click', () => { pageTouched(); draft.emoji = draft.emoji === b.dataset.pick ? null : b.dataset.pick; keepDraft(); $$('[data-pick]').forEach((x) => x.classList.toggle('on', x.dataset.pick === draft.emoji)); }));
-  const pm = $('#pick-more'); if (pm) { const pk0 = $('#pick'); if (pk0 && pk0.scrollHeight <= pk0.clientHeight + 2) pm.hidden = true; } if (pm) pm.addEventListener('click', () => { const pk = $('#pick'); if (!pk) return; const open = pk.classList.toggle('open'); pm.textContent = open ? 'Show fewer' : 'Show every emoji'; });
+  // the closed row shows five (galaxy.css lays out no more), so the control shows only when there is a sixth to open
+  const pm = $('#pick-more'); if (pm) { const pk0 = $('#pick'); if (pk0 && pk0.children.length <= 5) pm.hidden = true; } if (pm) pm.addEventListener('click', () => { const pk = $('#pick'); if (!pk) return; const open = pk.classList.toggle('open'); pm.textContent = open ? 'Show fewer' : 'Show every emoji'; });
   const pa = $('#pick-any'); if (pa) pa.addEventListener('click', () => { const sh = sheet('<h2>Any emoji</h2><p class="body">Type or paste one. It joins your palette when you plant it.</p><input class="field" id="any-in" placeholder="🌱" aria-label="an emoji"><button class="btn mint" id="any-go">Use it</button>', { autofocus: true }); $('#any-go', sh.el).addEventListener('click', () => { const e = Gr.firstEmoji($('#any-in', sh.el).value); if (!e) { toast('An emoji'); return; } if (!palette().includes(e)) S.my.emojis.push(e); draft.emoji = e; draft.text = $('#write') ? $('#write').value : draft.text; save(); sh.close(); render(); }); });
   const ph = $('#photo'); if (ph) ph.addEventListener('change', (ev) => { const f = ev.target.files[0]; if (!f) return; const img = new Image(); const url = URL.createObjectURL(f); img.onload = () => { const s = Math.min(1, 360 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); draft.photo = c.toDataURL('image/jpeg', .72); URL.revokeObjectURL(url); const pv = $('#photoprev'); pv.hidden = false; pv.innerHTML = '<img src="' + draft.photo + '" alt=""><button class="chip" id="photo-rm">remove</button>'; $('#photo-rm').addEventListener('click', () => { draft.photo = null; pv.hidden = true; pv.innerHTML = ''; }); }; img.src = url; });
   const vc = $('#voice'); if (vc) vc.addEventListener('click', () => { if (rec) stopRec(); else startRec(vc); });
@@ -3356,7 +3369,6 @@ function wire() {
     const ga = $('#gv-again'); if (ga) ga.addEventListener('click', () => { gvStatsState = 'idle'; loadGivethStats(); render(); });
     wireMotus();
     const jn = $('#vb-join'); if (jn) jn.addEventListener('click', () => { const c = ($('#vb-code').value || '').trim().toUpperCase(); if (!c) { toast('A code.'); return; } if (!S.vibes.some((x) => x.code === c)) { S.vibes.push({ code: c, name: c, emoji: '✦' }); save(); } loadVibe(c); });
-    const sv = $('#vb-share'); if (sv && vibeNow) sv.addEventListener('click', () => shareOrCopy('Come into ' + vibeNow.name, 'A Gratus Vibe. The code is ' + vibeNow.code, location.origin + '/app/vibes?code=' + vibeNow.code).then((ok) => toast(ok === 'shared' ? 'Shared' : 'Link copied')));
     const bg = $('#vb-bring'); if (bg && vibeNow) bg.addEventListener('click', () => bringSheet(vibeNow));
     const lv = $('#vb-leave'); if (lv && vibeNow) lv.addEventListener('click', () => { const gone = vibeNow.code; S.vibes = S.vibes.filter((x) => x.code !== gone); save(); signals().then((G) => G.forgetRoom(gone), () => null); vibeNow = null; vibeState = 'idle'; render(); toast('Left the room. The code still works.'); });
     let vEmoji = null;

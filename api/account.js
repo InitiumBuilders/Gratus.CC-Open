@@ -23,6 +23,8 @@
 //   their garden. Never an entry, never an email, never a day of anybody's writing.
 import { put, list, del } from '@vercel/blob';
 import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { dayName } from './_net.js';
+import { sweepDays } from './_sweep.js';
 
 const TOKEN = process.env.BLOB_READ_WRITE_TOKEN;
 const sha = (s) => createHash('sha256').update(String(s)).digest('hex');
@@ -35,13 +37,12 @@ const VAULT = (id) => 'gratus/vault/' + id + '.json';
 // The path is a keyed hash of the handle; the key is the pepper, which stays in the environment.
 const HANDLE = (h) => 'gratus/handle/' + createHmac('sha256', PEPPER).update('handle·' + h).digest('hex').slice(0, 32) + '.json';
 const HANDLE_BEFORE = (h) => 'gratus/handle/' + h + '.json';   // where a handle was kept until v60
-const RATE = () => 'gratus/acct/_tries/' + new Date().toISOString().slice(0, 10) + '.json';
+const TRIES = 'gratus/acct/_tries/';   // <day>.json = { who: { <name>: n } }, deleted after its day
 
 const clip = (v, n) => (typeof v === 'string' ? v : '').replace(/[<>]/g, '').trim().slice(0, n);
 const emailOk = (e) => /^[^@\s]+@[^@\s.]+\.[^@\s]{2,}$/.test(e) && e.length <= 160;
 const handleOk = (h) => /^[a-z0-9][a-z0-9-]{2,23}$/.test(h);
 const idOf = (email) => sha(String(email).toLowerCase().trim() + '·' + PEPPER).slice(0, 40);
-const whoOf = (req) => sha(String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || '').split(',')[0].trim() + '·' + PEPPER).slice(0, 16);
 
 // handles nobody gets to take
 const RESERVED = new Set(['app', 'api', 'docs', 'admin', 'gratus', 'about', 'help', 'support',
@@ -91,11 +92,14 @@ function readToken(t) {
 }
 
 // Guessing a password is expensive here on purpose, and guessing a lot of them from one
-// place is refused outright.
+// place is refused outright. The place is the network, so a phone on IPv6 that takes a new
+// address for every guess is still one place, and its name lasts one day (api/_net.js).
 async function tries(req, add) {
-  const key = RATE();
+  const day = new Date(Date.now()).toISOString().slice(0, 10);
+  await sweepDays(TRIES, day, TOKEN);
+  const key = TRIES + day + '.json';
   const d = (await readJson(key)) || { who: {} };
-  const k = whoOf(req);
+  const k = dayName(PEPPER, 'tries', day, req);
   const n = Number(d.who[k]) || 0;
   if (n >= 20) return false;
   if (add) { d.who[k] = n + 1; try { await writeJson(key, d); } catch (e) {} }

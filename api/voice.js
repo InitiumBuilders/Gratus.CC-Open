@@ -6,16 +6,21 @@ export const config = { api: { bodyParser: false } };
 // ── the allowance ──
 // Transcription costs real money on a real account, and before v20 this endpoint
 // had no ceiling of any kind. One day's counters live in one Blob document:
-// gratus/voice/<YYYY-MM-DD>.json = { total, who: { <hash>: n } }. The IP is never
-// stored, only a salted hash of it, and the document is a day old at most.
+// gratus/voice/<YYYY-MM-DD>.json = { total, who: { <name>: n } }. The IP is never
+// stored: a caller is named by a keyed hash of the day and the network (api/_net.js), and the
+// first calls on a later day delete every earlier day's document.
 // Known limit: read-modify-write, so requests landing in the same instant can
 // undercount. It is a soft ceiling against runaway spend, not an exact meter.
 import { put, list } from '@vercel/blob';
 import { createHash } from 'node:crypto';
+import { dayName } from './_net.js';
+import { sweepDays } from './_sweep.js';
 const TOKEN = process.env.BLOB_READ_WRITE_TOKEN;
 const PER_DEVICE = 40;   // recordings per device per day
 const PER_DAY = 600;     // recordings across everyone per day
-const dayDoc = () => 'gratus/voice/' + new Date().toISOString().slice(0, 10) + '.json';
+const VOICE_DAYS = 'gratus/voice/';
+const today = () => new Date(Date.now()).toISOString().slice(0, 10);
+const dayDoc = () => VOICE_DAYS + today() + '.json';
 // The salt used to be the constant written on this line, in a public repository, and the
 // document it hashes into is world readable. Four billion addresses is an afternoon of
 // guessing, so that document was a list of everyone who spoke, held in a way that looked
@@ -23,7 +28,6 @@ const dayDoc = () => 'gratus/voice/' + new Date().toISOString().slice(0, 10) + '
 // which is also one.
 const sha = (s) => createHash('sha256').update(String(s)).digest('hex');
 const SALT = process.env.GRATUS_SALT || sha('gratus/voice/' + String(TOKEN)).slice(0, 32);
-const whoOf = (req) => sha(String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || '').split(',')[0].trim() + '\u00b7' + SALT).slice(0, 16);
 
 async function readDay() {
   const key = dayDoc();
@@ -38,9 +42,10 @@ async function readDay() {
 // but a flood of parallel ones would, and a ceiling applied afterwards is not one.
 async function reserve(req) {
   if (!TOKEN) return { ok: true, counted: false };
+  await sweepDays(VOICE_DAYS, today(), TOKEN);
   let d;
   try { d = await readDay(); } catch (e) { return { ok: true, counted: false }; }
-  const k = whoOf(req);
+  const k = dayName(SALT, 'voice', today(), req);
   const mine = Number(d.who && d.who[k]) || 0;
   if (Number(d.total) >= PER_DAY) return { ok: false, why: 'Gratus has transcribed a great deal today. Voice comes back tomorrow; your words can still be typed.' };
   if (mine >= PER_DEVICE) return { ok: false, why: 'That is as much voice as one device gets in a day. Type the rest, or come to it tomorrow.' };

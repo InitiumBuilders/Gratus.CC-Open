@@ -2,8 +2,8 @@
 title: What leaves your device
 audience: anyone
 time: 3 min
-updated: 2026-11-25
-verified-against: next/paxt, 2026-11-25
+updated: 2026-12-07
+verified-against: next/v65, 2026-12-07
 ---
 
 **Your journal stays on your device.** Entries, photos, recordings, and the time each entry
@@ -25,11 +25,14 @@ These travel, each only because you chose it:
   it is sent. Nobody else can read it, and a lost password cannot be reset.
 
 **What the server keeps.** Seeds, room posts, goals, account records, PAXT records, signal
-answers and counters. Counters are keyed by a salted hash of an address, never an address.
-Each answer and each PAXT line also leaves a marker under that hash for the day's limits.
-Someone holding both the store and our secret could match a marker's time to what was sent
-and work out which network sent it. Markers from earlier days are deleted with the first
-call of each new day.
+answers and counters. Counters are keyed by a salted hash, never an address. The visit
+counter and every daily limit make that hash from the network and the day, so one network's
+name changes every day. Each answer, each PAXT line and each device's first visit of a day
+also leaves a marker under that name for the day. A first visit leaves an empty record too,
+and the day's people are those records counted. Someone holding the store could match a
+marker's or a record's time to what was sent that day, and someone holding both the store
+and our secret could work out which network sent it.
+Markers from earlier days are deleted by the first calls on a later day.
 
 **Voice** sends one recording at the moment you make it, to be turned into text. It is not
 kept there.

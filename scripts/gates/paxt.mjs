@@ -16,7 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createHash, createHmac } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { __MEM as MEM, __delay, __COUNT, __hide, __page } from './lib/blob-stub.mjs';
+import { __MEM as MEM, __delay, __COUNT, __hide, __page, __failFetch } from './lib/blob-stub.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 let fails = 0;
@@ -345,6 +345,10 @@ say(tooEarly.code === 409 && onTime.code === 200, 'a line sent before a PAXT ope
   const late = await entryFor(await newKey(), RACE, 'join', 1, 'Friend 6');
   const kept = await sign('five-at-once', late);
   const where = '/e/' + createHash('sha256').update(late.address + '\n' + late.line).digest('hex') + '.json';
+  // the record's line places, counted against its cap of 500
+  const recOf = [...MEM.keys()].find((k) => k.endsWith(where));
+  const places = () => (recOf ? [...MEM.keys()].filter((k) => k.startsWith(recOf.slice(0, -where.length) + '/n/')).length : -1);
+  const placesBefore = places();
   __hide((k) => k.endsWith(where));
   const lag = await sign('five-at-once', late);
   const lag2 = await sign('five-at-once', late);
@@ -352,6 +356,31 @@ say(tooEarly.code === 409 && onTime.code === 200, 'a line sent before a PAXT ope
   const holds = (r) => r.code === 200 && r.body.entries.some((e) => e.address === late.address && e.line === late.line);
   say(kept.code === 200 && holds(lag) && lag.body.already === true && holds(lag2) && lag.body.count.joined === kept.body.count.joined,
     'a line sent again while the list has not caught up is answered with the line in the record  (' + lag.code + ', ' + lag.body.entries.length + ' lines)');
+  say(placesBefore > 0 && places() === placesBefore,
+    'and neither resend keeps one of the record\'s 500 line places: each takes one and gives it back  (' + placesBefore + ' before, ' + places() + ' after)');
+}
+
+{
+  // The store answers a read now and then with an error, or the connection drops on the way. A line that does not
+  // answer is asked once more before the read is given up, so one such moment never turns a line just kept into a
+  // refusal. The first read of each new line fails once: the first by a dropped connection, the second by a 503.
+  const AGAIN = garden('asked-again', { threshold: 2 });
+  await open(AGAIN);
+  const modes = ['throw', 'status'];
+  const failed = [];
+  __failFetch((key) => {
+    if (!key.includes('/e/') || failed.some((f) => f.key === key) || !modes.length) return null;
+    const mode = modes.shift();
+    failed.push({ key, mode });
+    return mode;
+  });
+  let a1, a2;
+  try {
+    a1 = await sign('asked-again', await entryFor(await newKey(), AGAIN, 'join', 1, 'Asked 1'));
+    a2 = await sign('asked-again', await entryFor(await newKey(), AGAIN, 'join', 1, 'Asked 2'));
+  } finally { __failFetch(null); }
+  say(a1.code === 200 && a2.code === 200 && a2.body.entries.length === 2 && failed.length === 2,
+    'a line whose read fails once, by a dropped connection or by an error from the store, is asked again and kept in the answer  (' + a1.code + ', ' + a2.code + '; ' + failed.map((f) => f.mode).join(', ') + ')');
 }
 
 /* ------------------------------------------------------------------ one person, many keys */
@@ -547,7 +576,7 @@ say(tooEarly.code === 409 && onTime.code === 200, 'a line sent before a PAXT ope
     const tmp = path.join(os.tmpdir(), 'gratus-paxt-control-' + process.pid + '.mjs');
     fs.writeFileSync(tmp, src.replace(LINE, () => "const KEY = (id) => base() + 'paxt/' + id + '.json';")
       .replace(IMPORT, () => 'from ' + JSON.stringify(pathToFileURL(path.join(root, 'engine/paxt.js')).href) + ';')
-      .replace("from './_sweep.js';", () => 'from ' + JSON.stringify(pathToFileURL(path.join(root, 'api/_sweep.js')).href) + ';'));
+      .replace(/from '\.\/(_[a-z]+\.js)';/g, (m, f) => 'from ' + JSON.stringify(pathToFileURL(path.join(root, 'api', f)).href) + ';'));
     try {
       const ctl = (await import(pathToFileURL(tmp).href)).default;
       const r = await call(ctl, post({ act: 'open', doc: garden('control-one') }));

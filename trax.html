@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="/assets/css/tokens.css?v=38">
+<link rel="stylesheet" href="/assets/css/tokens.css?v=40">
 <link rel="stylesheet" href="/assets/css/page.css?v=2">
 <style>
   .nums { display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); margin: 18px 0 8px; }
@@ -49,6 +49,8 @@
   </div>
   <div class="nums" id="nums"></div>
   <p class="note" id="note"></p>
+  <p class="note">People are counted a day at a time. Over 7 days, 30 days, a year or a lifetime,
+     each day's people are added up, so someone who comes on three days counts three times.</p>
 
   <div class="lifer" id="acct"></div>
 
@@ -61,8 +63,9 @@
 
   <h2>What a beat carries</h2>
   <p>A word from a fixed list and a small number. No journal text, no names, no emojis, no links.
-     A device counts once a day toward people, by a salted hash that never leaves the server and
-     is never an address. That is the whole of it, and
+     A device counts once a day toward people: its first visit of the day leaves an empty record,
+     which is what people counts, and a marker named by a salted hash of the day and its network,
+     never an address, which the first visits of a later day delete. That is the whole of it, and
      <a href="https://github.com/InitiumBuilders/Gratus.CC-Open/blob/main/api/trax.js">the file is readable</a>.</p>
 </main>
 <footer class="docfoot">

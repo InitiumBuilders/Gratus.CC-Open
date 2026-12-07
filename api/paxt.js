@@ -31,7 +31,7 @@
 //   <base>/k/<keyed key>/<i>      a key's place among its own lines, 0 to 5
 //   <callers>/<keyed network>/slot-<i>   a new key's place among those one connection added, 0 to 11
 //   _calls/<day>/<keyed act, day and caller>/<i>   one call in a caller's day. The keyed name is new every day,
-//                               and every earlier day is deleted with the first call of a new day (sweepCalls)
+//                               and the first calls on a later day delete every earlier day (sweepCalls)
 // The connection places sit at their own keyed path, never part of what a reader is sent, and hold no network
 // address and no key: only how many keys one connection added, so one person cannot fill a PAXT with keys made
 // one after another. They are deleted the first time the record is read after it closes.
@@ -40,6 +40,7 @@
 // preview neither reads nor writes a live PAXT.
 import { put, list, del, head } from '@vercel/blob';
 import { sweepDays } from './_sweep.js';
+import { netOf } from './_net.js';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import {
   canon, digestOf, parseGarden, parseLine, lineProblem, count,
@@ -53,28 +54,9 @@ const sha = (s) => createHash('sha256').update(String(s)).digest('hex');
 const SALT = process.env.GRATUS_SALT || sha('gratus/vibes/' + String(TOKEN)).slice(0, 32);
 const hm = (s) => createHmac('sha256', SALT).update(String(s)).digest('hex');
 
-/** The network a caller speaks from. An IPv4 address is itself. An IPv6 address is its /64, because one home or
-    one phone is handed a whole /64 and can take a new address inside it whenever it likes. */
-export function netOf(raw) {
-  let s = String(raw || '').trim().toLowerCase();
-  const v4port = /^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/.exec(s);
-  if (v4port) return v4port[1];
-  s = s.replace(/^\[([^\]]*)\](?::\d+)?$/, '$1');
-  const zone = s.indexOf('%');
-  if (zone >= 0) s = s.slice(0, zone);
-  if (!s.includes(':')) return s;
-  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(s);
-  if (mapped) return mapped[1];
-  const halves = s.split('::');
-  if (halves.length > 2) return s;
-  const left = halves[0] ? halves[0].split(':') : [];
-  const right = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
-  const fill = halves.length === 2 ? 8 - left.length - right.length : 0;
-  if (fill < 0) return s;
-  const groups = [...left, ...Array(fill).fill('0'), ...right];
-  if (groups.length !== 8 || groups.some((g) => !/^[0-9a-f]{1,4}$/.test(g))) return s;
-  return groups.slice(0, 4).map((g) => parseInt(g, 16).toString(16)).join(':') + '::/64';
-}
+// The network a caller speaks from is worked out in api/_net.js, shared by every file that counts callers, and
+// exported from here as well, where api/vibes.js and the gates have always found it.
+export { netOf };
 const callerOf = (req) => netOf(String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || '').split(',')[0]);
 const whoOf = (req) => sha(callerOf(req) + '·' + SALT).slice(0, 16);
 
@@ -249,11 +231,14 @@ async function holds(e) {
 // its size. A blob written over in the store has a new upload time and is read again. Only the blob as read is
 // kept: every check in verified() still runs on it at every read.
 const LINES = new Map();
-// a blob that does not answer is asked once more before the whole read is given up
+// a blob that answers with an error, or whose connection drops on the way, is asked once more before the whole
+// read is given up
 async function fetchLine(url) {
   for (let i = 0; i < 2; i++) {
-    const r = await fetch(url, { cache: 'no-store' });
-    if (r.ok) return await r.json();
+    try {
+      const r = await fetch(url, { cache: 'no-store' });
+      if (r.ok) return await r.json();
+    } catch (e) { /* asked once more */ }
   }
   throw new Error('a line could not be read');
 }
@@ -428,16 +413,19 @@ export default async function handler(req, res) {
         if (!callerSlot) { await give(409, MANY); return; }
         taken.push(callerSlot);
       }
-      // a line's place is not given back: a record with a place or two empty holds a line or two fewer, which is
-      // far better than a record holding more than its cap
+      // A line's place goes back only when the store refuses the line because it is already there. After a write
+      // that fails any other way the line may have been kept all the same, so its place stays taken: a record with
+      // a place or two empty holds a line or two fewer, which is far better than a record holding more than its cap.
       const lineSlot = await claim(LINE_SLOTS(id), v.entries.length, CAP_ENTRIES);
       if (!lineSlot) { await give(409, FULL); return; }
       const entry = { address: e.address, line: e.line, sig: e.sig, name: typeof e.name === 'string' ? e.name.trim() : '', at: new Date(now).toISOString() };
       entry.seal = entrySeal(id, v.digest.full, entry);
       let wrote;
       try { wrote = await writeOnce(entryPath(id, entry), JSON.stringify(entry)); } catch (x) { await release(taken); throw x; }
-      // the same line arrived from another request in the same moment and is kept once: its places go back
-      if (!wrote) await release(taken);
+      // The same line is already kept: it arrived from another request in the same moment, or was kept a moment
+      // ago and the list has not caught up with it. It stays one line, and every place this request took goes
+      // back, its line's place too.
+      if (!wrote) await release([...taken, lineSlot]);
       READS.delete(base() + id);
       // Read the record again, so the answer holds every line that arrived meanwhile from anyone else. If the
       // store has not caught up with this line yet, it is added to the answer as it was written.

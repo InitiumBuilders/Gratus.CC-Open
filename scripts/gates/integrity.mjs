@@ -239,5 +239,34 @@ say(cased.code === 200 && !!cased.body.code, 'a slug is carried to Giveth in the
 const flattened = await call(trace, post({ act: 'claim', project: 'tree-project' }, '10.7.7.3'));
 say(flattened.code === 404, 'and the lower cased spelling is the one Giveth refuses  (got ' + flattened.code + ')');
 
+// ── 8 · every daily limit counts a network, under a name that lasts one day ──
+// A phone on IPv6 holds a whole /64 and can take a new address in it for every call, so a limit counted by address
+// let one phone past it. These limits count the network now. Each has a control: a second /64 is let in.
+const v6 = (net, i) => '2001:db8:' + net + '::' + i.toString(16);
+const lines6 = [];
+for (let i = 1; i <= 9; i++) lines6.push((await call(goals, post({ text: 'a line from one phone ' + i, name: 'one phone' }, v6('3:3', i)))).code);
+const linesOther = await call(goals, post({ text: 'a line from a second network', name: 'another' }, v6('3:4', 1)));
+say(lines6.slice(0, 8).every((c) => c === 200) && lines6[8] === 429 && linesOther.code === 200,
+  'goals: eight lines from eight addresses in one /64, the ninth refused, another /64 let in  (' + lines6.join(' ') + ', ' + linesOther.code + ')');
+const P6 = 'gate-six-' + Math.random().toString(36).slice(2, 8);
+const seeds6 = [];
+for (let i = 1; i <= 13; i++) seeds6.push((await call(trace, post({ act: 'plant', project: P6, message: 'seed ' + i, name: 'one phone' }, v6('3:5', i)))).code);
+const seedsOther = await call(trace, post({ act: 'plant', project: P6, message: 'a seed from a second network', name: 'another' }, v6('3:6', 1)));
+say(seeds6.slice(0, 12).every((c) => c === 200) && seeds6[12] === 429 && seedsOther.code === 200,
+  'seeds: twelve from twelve addresses in one /64, the thirteenth refused, another /64 let in  (' + seeds6[12] + ', ' + seedsOther.code + ')');
+// voice: the day's document names each network by the day, and the first call deletes every earlier day's document
+MEM.set('gratus/voice/2026-01-01.json', JSON.stringify({ total: 3, who: { '0123456789abcdef': 3 } }));
+process.env.ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY || 'a-gate-value-not-a-key';
+const voice = (await import(path.join(root, 'api/voice.js'))).default;
+const speak = (ip) => call(voice, { method: 'POST', headers: { origin: 'https://www.gratus.cc', 'x-gratus': 'voice', 'content-type': 'audio/webm', 'x-forwarded-for': ip }, query: {}, body: Buffer.from('not really audio') });
+const spoken = [];
+for (let i = 1; i <= 41; i++) spoken.push((await speak(v6('3:7', i))).code);
+const spokenOther = await speak(v6('3:8', 1));
+say(spoken.slice(0, 40).every((c) => c === 502) && spoken[40] === 429 && spokenOther.code === 502,
+  'voice: forty from forty addresses in one /64 are counted (the transcriber is out of reach here, so each ends 502), the forty-first is held back, another /64 is not  (' + spoken[40] + ', ' + spokenOther.code + ')');
+const vWho = Object.keys((JSON.parse(MEM.get('gratus/voice/' + new Date().toISOString().slice(0, 10) + '.json') || '{}').who) || {});
+say(!MEM.has('gratus/voice/2026-01-01.json') && vWho.length === 2 && vWho.every((k) => /^[0-9a-f]{32}$/.test(k)),
+  'and the day\'s voice document holds one name for each network, while the earlier day\'s document is gone  (' + vWho.length + ' names)');
+
 console.log('G-II integrity: ' + (fails ? 'FAIL - ' + fails : 'PASS'));
 process.exit(fails ? 1 : 0);

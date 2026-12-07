@@ -22,7 +22,6 @@ import { sweepDays } from './_sweep.js';
 const TOKEN = process.env.BLOB_READ_WRITE_TOKEN;
 const KEY = (code) => 'gratus/vibes/' + code + '.json';
 const PAGE = (code, n) => 'gratus/vibes/' + code + '/p' + n + '.json';
-const RATE = () => 'gratus/vibes/_made/' + new Date().toISOString().slice(0, 10) + '.json';
 const clip = (v, n) => (typeof v === 'string' ? v : '').replace(/[<>]/g, '').trim().slice(0, n);
 const codeOf = (v) => clip(v, 12).toUpperCase().replace(/[^A-Z0-9]/g, '');
 const sha = (s) => createHash('sha256').update(String(s)).digest('hex');
@@ -33,10 +32,9 @@ const CAP_CALLER = 30;   // posts one caller may add to one room in a day
 const CAP_MAKE = 5;      // rooms one caller may make in a day
 const DEDUPE = 120000;
 
-// a salted hash of the caller, never the caller. GRATUS_SALT is a real secret held in
-// the environment, so a counter document can never be read back as a list of addresses.
+// GRATUS_SALT is a real secret held in the environment. Every counter here names a caller by a hash made with it
+// and never by the address, so no counter can be read back as a list of addresses.
 const SALT = process.env.GRATUS_SALT || sha('gratus/vibes/' + String(TOKEN)).slice(0, 32);
-const whoOf = (req) => sha(String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || '').split(',')[0].trim() + '\u00b7' + SALT).slice(0, 16);
 
 // a room's PAXTs: the id form api/paxt.js takes, and paths read from VERCEL_ENV at every call
 const PAXT_ID = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
@@ -55,6 +53,13 @@ const ATTACHES_ROOT = () => base() + 'vibe-paxt/_calls/';
 // Each try is written in the same moment as the link it adds, so a day's tries are kept only for that day: the first
 // calls of a new day delete every earlier day's (api/_sweep.js), as api/paxt.js and api/signal.js do with theirs.
 const ATTACHES = (req) => { const d = dayNow(); return ATTACHES_ROOT() + d + '/' + keyed('vibe-paxt-calls\u00b7' + d + '\u00b7' + netWho(req)) + '/'; };
+// The rooms one connection makes in a day, and the posts it adds to one room in a day, are counted under a name
+// made from the day and the network, so a connection gets a new name every day and no counter ties one day to
+// another. Each room made takes a place written once, <base>vibes/_made/<day>/<keyed day and network>/<i>.json,
+// CAP_MAKE at most, and the first rooms made on a new day delete every earlier day's places.
+const MADE_ROOT = () => base() + 'vibes/_made/';
+const MADE = (req) => { const d = dayNow(); return MADE_ROOT() + d + '/' + keyed('vibe-made\u00b7' + d + '\u00b7' + netWho(req)) + '/'; };
+const postsBy = (req) => keyed('vibe-posts\u00b7' + dayNow() + '\u00b7' + netWho(req));
 // Where a PAXT's record is kept is asked of api/paxt.js itself (paxtKey), so the two files cannot name different
 // paths. A preview room links only a PAXT opened in a preview, and a live room only a live one. Read only.
 
@@ -78,22 +83,13 @@ async function read(code) {
   if (!r.ok) return null;
   return await r.json();
 }
-// Making a room costs nothing and left no trace, so one script could fill the store
-// with empty rooms overnight. A day's making is counted in one small document.
+// Making a room costs nothing and left no trace, so one script could fill the store with empty rooms overnight.
+// Each room made takes one of the connection's places for the day. A place is written once, so rooms asked for in
+// the same moment cannot pass CAP_MAKE between them. A store that cannot be read or written lets the room through,
+// as it always has: this is only the outer limit.
 async function made(req) {
-  const key = RATE();
-  let d = { who: {} };
-  try {
-    const { blobs } = await list({ prefix: key, token: TOKEN });
-    const b = blobs.find((x) => x.pathname === key);
-    if (b) { const r = await fetch(b.url + '?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) d = await r.json(); }
-  } catch (e) { return true; }
-  const k = whoOf(req);
-  const mine = Number(d.who && d.who[k]) || 0;
-  if (mine >= CAP_MAKE) return false;
-  d.who = d.who || {}; d.who[k] = mine + 1;
-  try { await put(key, JSON.stringify(d), { access: 'public', token: TOKEN, contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 0 }); } catch (e) {}
-  return true;
+  await sweepDays(MADE_ROOT(), dayNow(), TOKEN);
+  try { return !!(await claimSlot(MADE(req), CAP_MAKE)); } catch (e) { return true; }
 }
 
 // A room that fills up used to drop its oldest posts to make space, which in a place
@@ -112,7 +108,7 @@ async function rollover(code, doc) {
 }
 
 function allow(doc, who, cap) {
-  const day = new Date().toISOString().slice(0, 10);
+  const day = dayNow();
   const r = doc.rate && typeof doc.rate === 'object' ? doc.rate : {};
   for (const k of Object.keys(r)) if (!r[k] || r[k].day !== day) delete r[k];
   const mine = r[who] && r[who].day === day ? Number(r[who].n) || 0 : 0;
@@ -218,7 +214,7 @@ export default async function handler(req, res) {
       if (today >= CAP_DAY) { res.status(429).json({ error: 'this vibe has been busy today. Try again tomorrow.' }); return; }
       const twin = (doc.posts || []).find((p) => p.text === text && p.name === name && now - new Date(p.at).getTime() < DEDUPE);
       if (twin) { res.status(200).json({ vibe: pubVibe(doc, code), note: 'already said' }); return; }
-      if (!allow(doc, whoOf(req), CAP_CALLER)) { res.status(429).json({ error: 'that is a lot for one day in one room. It opens again tomorrow.' }); return; }
+      if (!allow(doc, postsBy(req), CAP_CALLER)) { res.status(429).json({ error: 'that is a lot for one day in one room. It opens again tomorrow.' }); return; }
       doc.posts = (doc.posts || []).concat([{ id: randomBytes(6).toString('hex'), name, text, emoji: clip(body.emoji, 8) || '✦', at: new Date().toISOString() }]);
       try { await rollover(code, doc); } catch (e) { /* keep every post; a long room is the lesser fault */ }
       await write(code, doc);

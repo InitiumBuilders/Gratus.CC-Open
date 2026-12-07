@@ -474,3 +474,15 @@ test('the list of checked lines stays small at its ceiling, and a journal save d
   assert.ok(/removeItem\('gratus-paxt-passed'\)[^\n]*setItem\(KEY/.test(save) && save.indexOf('removeItem') < save.indexOf('Storage is full'),
     'save() drops the list of checked lines and tries again before it says storage is full');
 });
+
+// v64: the PAXT room shows the text as signed with its header lines quiet and its promise in the serif. The markup only
+// adds two spans: every character, and so the text a person copies, stays the record exactly.
+test("the text as signed keeps every character when its header and its promise are set apart", async () => {
+  const { docHtml } = await import("../../assets/js/pact.js");
+  const doc = "paxt1\nid: sunday-dinners\ntitle: Sunday & friends\n---\nIntent: a promise.\n\nWe cook <b>together</b> and say \"thanks\".";
+  const html = docHtml(doc);
+  assert.ok(html.includes("pact-doc-head") && html.includes("pact-doc-body"), "the two parts are marked");
+  const decode = (s) => s.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;/g, ").replace(/&#x27;/g, ").replace(/&amp;/g, "&");
+  assert.equal(decode(html), doc, "the characters are the record exactly");
+  assert.equal(decode(docHtml("no rule here")), "no rule here", "a text without the rule is shown whole");
+});

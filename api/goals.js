@@ -6,6 +6,7 @@
 // its own beginning. Overflow now moves to a page of its own and is kept.
 import { put, list } from '@vercel/blob';
 import { createHash } from 'node:crypto';
+import { dayName } from './_net.js';
 
 const TOKEN = process.env.BLOB_READ_WRITE_TOKEN;
 const PATH = 'gratus/goals/feed.json';
@@ -16,10 +17,11 @@ const DEDUPE = 300000;
 const clip = (v, n) => (typeof v === 'string' ? v : '').replace(/[<>]/g, '').trim().slice(0, n);
 const rand = () => Math.random().toString(36).slice(2, 10);
 const sha = (s) => createHash('sha256').update(String(s)).digest('hex');
-// a salted hash of the caller, never the caller. The salt is a real secret, so this
-// document cannot be turned back into the list of addresses that wrote it.
+// a keyed hash of the caller's network and the day (api/_net.js), never the caller. The salt is a
+// real secret, so this document cannot be turned back into the list of addresses that wrote it,
+// and the name changes every day, so it cannot tie one day's lines to another's.
 const SALT = process.env.GRATUS_SALT || sha('gratus/goals/' + String(TOKEN)).slice(0, 32);
-const whoOf = (req) => sha(String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || '').split(',')[0].trim() + '·' + SALT).slice(0, 16);
+const whoOf = (req) => dayName(SALT, 'goals', new Date(Date.now()).toISOString().slice(0, 10), req);
 
 // The feed began life as a bare array and some of it is stored that way. Both shapes read.
 async function read() {

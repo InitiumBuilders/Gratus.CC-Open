@@ -4,8 +4,9 @@
 // The narration is checked against a real count() from engine/paxt.js, so the clerk only ever reads its result.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import * as P from '../../engine/paxt.js';
-import { reading, narrate, intent, whatChanged, spell, plainDate, marks, otherSite, MAX_MARKS } from '../../assets/js/clerk.js';
+import { reading, narrate, intent, whatChanged, spell, plainDate, marks, otherSite, MAX_MARKS, sentence } from '../../assets/js/clerk.js';
 
 const INTENT = 'Intent: a promise between us, kept by choice. It is not a contract and it moves no money.';
 
@@ -323,6 +324,31 @@ test('a body of one long run of digits is read quickly, every time the room pain
   assert.ok(ms < 60, 'marks took ' + ms.toFixed(1) + ' ms on 19,000 digits');
   assert.ok(marksOf('Bring 50 USD each.').some((m) => m.kind === 'money'), 'the control: an amount is still marked');
   assert.ok(marksOf('Bring 1,250.50 EUR each.').some((m) => m.kind === 'money'), 'and so is one with separators');
+});
+
+test('digits run together with commas or points are read once, and an amount that opens with a point is marked', () => {
+  for (const body of ['1,'.repeat(9500), '1.'.repeat(9500), '.,'.repeat(9499) + '1']) {
+    const d = withBody(body);
+    const t0 = performance.now();
+    for (let i = 0; i < 3; i++) marks(d, P.parseDoc(d).terms);
+    const ms = (performance.now() - t0) / 3;
+    assert.ok(ms < 60, 'marks took ' + ms.toFixed(1) + ' ms on ' + body.length + ' characters of ' + body.slice(0, 4));
+  }
+  for (const s of ['Bring .5 BTC each.', 'Bring .25 ETH each.', 'Leave .50 cents in the jar.', 'Bring 5 dollars each.', 'Bring 1,250.50 dollars each.']) {
+    assert.ok(marksOf(s).some((m) => m.kind === 'money'), 'not marked as money: ' + s);
+  }
+});
+
+test('a refusal the room shows reads as a sentence: a capital first, and one full stop at the end', () => {
+  assert.equal(sentence('the closing time has already passed'), 'The closing time has already passed.');
+  assert.equal(sentence('Threshold must be from 2 to 100'), 'Threshold must be from 2 to 100.');
+  assert.equal(sentence('This record is full. It holds 500 lines.'), 'This record is full. It holds 500 lines.');
+  assert.equal(sentence('  Is it still open?  '), 'Is it still open?');
+  assert.equal(sentence('Name it "Sunday dinners."'), 'Name it "Sunday dinners."');
+  assert.equal(sentence(''), '');
+  assert.equal(sentence(null), '');
+  const room = fs.readFileSync(new URL('../../assets/js/pact.js', import.meta.url), 'utf8');
+  assert.ok(!/\bfirst\(/.test(room) && (room.match(/\bsentence\(/g) || []).length >= 7, 'every refusal the room shows goes through sentence()');
 });
 
 test('a garden title or body with a hidden, control or direction character is refused before anyone can sign it', () => {

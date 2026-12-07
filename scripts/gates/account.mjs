@@ -110,7 +110,8 @@ if (ENV === undefined) delete process.env.VERCEL_ENV; else process.env.VERCEL_EN
   say(ok, 'the hidden-path control has its line to change');
   if (ok) {
     const tmp = path.join(os.tmpdir(), 'gratus-account-control-' + process.pid + '.mjs');
-    fs.writeFileSync(tmp, src.replace(LINE, () => "const HANDLE = (h) => 'gratus/handle/' + h + '.json';"));
+    fs.writeFileSync(tmp, src.replace(LINE, () => "const HANDLE = (h) => 'gratus/handle/' + h + '.json';")
+      .replace(/from '\.\/(_[a-z]+\.js)';/g, (m, f) => 'from ' + JSON.stringify(pathToFileURL(path.join(root, 'api', f)).href) + ';'));
     const ctl = (await import(pathToFileURL(tmp).href)).default;
     await call(ctl, post({ act: 'signup', email: 'control@example.org', password: PW, handle: 'control-one' }, '10.0.0.8'));
     say(MEM.has('gratus/handle/control-one.json'), 'the control: with the handle as the path, the handle is found in the store');
@@ -124,6 +125,28 @@ for (let i = 0; i < 26; i++) {
   if (r.code === 429) { refused = i; break; }
 }
 say(refused > 0, 'guessing from one place is stopped  (at ' + refused + ')');
+
+// Until v65 the twenty tries a day were counted by address, so a phone on IPv6, which can take a new address in its
+// /64 for every call, could guess without end. They are counted by network now, in one file a day, deleted after it.
+const tRoot = 'gratus/acct/_tries/';
+const tDay = (ms) => new Date(ms).toISOString().slice(0, 10);
+const tWho = (ms) => (JSON.parse(MEM.get(tRoot + tDay(ms) + '.json') || '{"who":{}}').who) || {};
+const tTry = (ip, pw) => call(acct, post({ act: 'signin', email: 'nobody@example.org', password: pw }, ip));
+const tBefore = new Set(Object.keys(tWho(Date.now())));
+const tSix = [];
+for (let i = 1; i <= 21; i++) tSix.push((await tTry('2001:db8:5:5::' + i.toString(16), 'not-the-password-' + i)).code);
+const tMine = Object.keys(tWho(Date.now())).filter((k) => !tBefore.has(k));
+const tOther = await tTry('2001:db8:5:6::1', 'not-the-password');
+say(tSix.slice(0, 20).every((c) => c !== 429) && tSix[20] === 429 && tOther.code !== 429 && tMine.length === 1,
+  'twenty sign-in tries from twenty addresses in one IPv6 /64, the twenty-first refused, another /64 let in  (' + tSix[20] + ', ' + tOther.code + ')');
+MEM.set(tRoot + '2026-01-01.json', JSON.stringify({ who: { '0123456789abcdef': 3 } }));
+const tNow = Date.now;
+let tLater;
+Date.now = () => tNow() + 86400000;
+try { tLater = await tTry('2001:db8:5:5::99', 'not-the-password'); } finally { Date.now = tNow; }
+const tNext = tWho(tNow() + 86400000);
+say(tLater.code !== 429 && Object.keys(tNext).length === 1 && !(tMine[0] in tNext) && !MEM.has(tRoot + '2026-01-01.json') && !MEM.has(tRoot + tDay(tNow()) + '.json'),
+  'the next day the same network has a new name, and its first try deletes every earlier day\'s file');
 
 console.log('G30 accounts: ' + (fails ? 'FAIL - ' + fails : 'PASS'));
 process.exit(fails ? 1 : 0);

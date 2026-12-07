@@ -21,6 +21,11 @@ export function __hide(fn) { HIDE = typeof fn === 'function' ? fn : null; }
 // throws, or __failPut(null).
 let FAIL_PUT = null;
 export function __failPut(fn) { FAIL_PUT = typeof fn === 'function' ? fn : null; }
+// A gate can make a read of a blob fail, as the real store's reads now and then do: __failFetch(fn), where
+// fn(pathname) returns 'throw' (the connection drops and fetch throws), 'status' (the store answers 503) or
+// nothing, or __failFetch(null).
+let FAIL_FETCH = null;
+export function __failFetch(fn) { FAIL_FETCH = typeof fn === 'function' ? fn : null; }
 
 // Like the real store, a blob carries the time it was uploaded, and a blob written over gets a new one. A gate that
 // edits MEM directly stands for someone writing over a blob, so a changed body gets a new time too.
@@ -92,6 +97,9 @@ globalThis.fetch = async (url, init) => {
   if (u.startsWith('memory://')) {
     const key = u.slice('memory://'.length).split('?')[0];
     __COUNT.fetch++;
+    const fail = FAIL_FETCH ? FAIL_FETCH(key) : null;
+    if (fail === 'throw') throw new TypeError('fetch failed');
+    if (fail === 'status') return { ok: false, status: 503, json: async () => ({}) };
     if (!MEM.has(key)) return { ok: false, status: 404, json: async () => ({}) };
     const body = MEM.get(key);
     return { ok: true, status: 200, json: async () => JSON.parse(body), text: async () => body };
